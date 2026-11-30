@@ -77,9 +77,7 @@ export default function HomePage() {
         </div>
 
         {viewMode === "animated" ? (
-          <div className="scrolling-container">
-            <AnimatedCasesGrid />
-          </div>
+          <AnimatedCasesGrid />
         ) : (
           <>
             {showFilters && (

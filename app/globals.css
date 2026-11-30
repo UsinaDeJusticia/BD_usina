@@ -186,44 +186,25 @@
   animation: scroll-right linear infinite;
 }
 
-/* Added smooth fade effects for card edges */
-.scrolling-container {
-  position: relative;
-}
-
-.scrolling-container::before,
-.scrolling-container::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 100px;
-  z-index: 10;
-  pointer-events: none;
-}
-
-.scrolling-container::before {
-  left: 0;
-  background: linear-gradient(to right, rgb(248 250 252), transparent);
-}
-
-.scrolling-container::after {
-  right: 0;
-  background: linear-gradient(to left, rgb(248 250 252), transparent);
-}
-
-/* Responsive adjustments for different screen sizes */
-@media (max-width: 768px) {
-  .scrolling-container::before,
-  .scrolling-container::after {
-    width: 50px;
+@media (prefers-reduced-motion: reduce) {
+  .animate-scroll-left,
+  .animate-scroll-right {
+    animation-play-state: paused;
   }
 }
 
-@media (max-width: 480px) {
-  .scrolling-container::before,
-  .scrolling-container::after {
-    width: 30px;
+/* Added smooth fade effects for card edges */
+/* Vitrina: cada fila se desvanece en los bordes (antes era un degradado de
+   100 px encima de toda la sección, que tapaba el título y media tarjeta en
+   celular). */
+.marquee-fade {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+@media (min-width: 640px) {
+  .marquee-fade {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
   }
 }
 
@@ -231,6 +212,11 @@
 .victim-photo-fade {
   -webkit-mask-image: linear-gradient(to bottom, #000 50%, rgba(0, 0, 0, 0.6) 72%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 50%, rgba(0, 0, 0, 0.6) 72%, transparent 100%);
+}
+/* Vitrina de la home: foto arriba de la tarjeta, se funde hacia abajo. */
+.victim-photo-tile {
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
 }
 .victim-photo-hero {
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
