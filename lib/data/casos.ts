@@ -5,6 +5,7 @@
 // + una a `seguimiento` por cada caso); ahora es una sola query con embeds.
 
 import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Database } from "@/lib/types/supabase"
 
 export interface CaseListItem {
   id: string
@@ -61,7 +62,7 @@ const listSelect = (victimCols: string) => `
     `
 
 export async function fetchCasesList(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
 ): Promise<CaseListItem[]> {
   let { data: casos, error } = await supabase
     .from("casos")

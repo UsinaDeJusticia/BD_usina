@@ -1,4 +1,4 @@
-import type { TablesInsert } from "@/lib/types/supabase"
+import type { TablesInsert, TablesUpdate } from "@/lib/types/supabase"
 // Construcción de filas (snake_case) a partir del estado del formulario de
 // casos (camelCase). Antes estos objetos estaban copiados 2-4 veces dentro de
 // `components/cases/case-form.tsx` y habían divergido (p.ej. el `tipo` de los
@@ -8,7 +8,7 @@ import { isUnsafeExternalUrl, normalizeExternalUrl } from "@/lib/url"
 
  
 
-export function buildVictimRow(victim: any) {
+export function buildVictimRow(victim: any): TablesUpdate<"victimas"> {
   return {
     // foto_path sólo se escribe si el formulario la conoce: undefined = no
     // tocar (víctima nueva sin foto, o base sin la columna de scripts/017);
@@ -28,7 +28,7 @@ export function buildVictimRow(victim: any) {
   }
 }
 
-export function buildIncidentUpdateRow(incident: any) {
+export function buildIncidentUpdateRow(incident: any): TablesUpdate<"hechos"> {
   return {
     provincia: incident.provincia || null,
     municipio: incident.municipio || null,
@@ -42,7 +42,7 @@ export function buildIncidentUpdateRow(incident: any) {
 }
 
 /** Campos del imputado sin `hecho_id` (para UPDATE). */
-export function buildImputadoFields(accused: any) {
+export function buildImputadoFields(accused: any): TablesUpdate<"imputados"> {
   return {
     apellido_nombre: accused.apellidoNombre,
     alias: accused.alias || null,
@@ -65,11 +65,11 @@ export function buildImputadoFields(accused: any) {
   }
 }
 
-export function buildImputadoInsert(accused: any, hechoId: string) {
+export function buildImputadoInsert(accused: any, hechoId: string): TablesInsert<"imputados"> {
   return { hecho_id: hechoId, ...buildImputadoFields(accused) }
 }
 
-export function buildInstanciaFields(instancia: any) {
+export function buildInstanciaFields(instancia: any): TablesUpdate<"instancias_judiciales"> {
   return {
     numero_causa: instancia.numeroCausa || null,
     fiscal: instancia.fiscalFiscalia || null,
@@ -79,7 +79,7 @@ export function buildInstanciaFields(instancia: any) {
   }
 }
 
-export function buildSeguimientoRow(followUp: any, hechoId: string | null) {
+export function buildSeguimientoRow(followUp: any, hechoId: string | null): TablesInsert<"seguimiento"> {
   return {
     hecho_id: hechoId,
     primer_contacto: followUp.primerContacto || null,
@@ -128,7 +128,7 @@ export function hasResourceContent(r: any): boolean {
  * usuario reemplaza un archivo, el flujo es borrar el recurso viejo y crear
  * uno nuevo. La URL se normaliza (sólo http/https).
  */
-export function buildResourceUpdate(resource: any) {
+export function buildResourceUpdate(resource: any): TablesUpdate<"recursos"> & { tipo: string; titulo: string } {
   return {
     tipo: resource.tipo && resource.tipo !== "" ? resource.tipo : "other",
     titulo: resource.titulo || resource.archivo_nombre || "Sin título",

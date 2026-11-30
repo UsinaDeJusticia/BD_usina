@@ -8,6 +8,7 @@
 // Query a través de `useDashboardStats` (ver `lib/queries/dashboard.ts`).
 
 import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Database } from "@/lib/types/supabase"
 
 export interface DashboardKPIs {
   totalCases: number
@@ -39,9 +40,10 @@ export interface DashboardStats {
 }
 
 export async function fetchDashboardStats(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
 ): Promise<DashboardStats> {
   const { data, error } = await supabase.rpc("get_dashboard_stats")
   if (error) throw error
-  return data as DashboardStats
+  // La RPC devuelve jsonb (Json en los tipos generados) con esta forma.
+  return data as unknown as DashboardStats
 }

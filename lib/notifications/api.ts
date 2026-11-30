@@ -2,6 +2,7 @@
 // Todas las consultas pasan por RLS: cada usuario sólo ve lo suyo.
 
 import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Database } from "@/lib/types/supabase"
 
 export type TipoNotificacion = "aniversario" | "audiencia" | "caso_nuevo" | "caso_editado" | "prueba"
 
@@ -26,7 +27,7 @@ export const DEFAULT_PREFS: PreferenciasNotificacion = { aniversarios: true, aud
 
 export const PAGE_SIZE = 30
 
-export async function fetchNotificaciones(supabase: SupabaseClient, limit = PAGE_SIZE): Promise<Notificacion[]> {
+export async function fetchNotificaciones(supabase: SupabaseClient<Database>, limit = PAGE_SIZE): Promise<Notificacion[]> {
   const { data, error } = await supabase
     .from("notificaciones")
     .select("id, tipo, titulo, cuerpo, url, leida_at, created_at")
@@ -37,7 +38,7 @@ export async function fetchNotificaciones(supabase: SupabaseClient, limit = PAGE
 }
 
 /** Cantidad real de no leídas (no depende de cuántas se hayan cargado). */
-export async function contarNoLeidas(supabase: SupabaseClient): Promise<number> {
+export async function contarNoLeidas(supabase: SupabaseClient<Database>): Promise<number> {
   const { count, error } = await supabase
     .from("notificaciones")
     .select("id", { count: "exact", head: true })
@@ -46,7 +47,7 @@ export async function contarNoLeidas(supabase: SupabaseClient): Promise<number> 
   return count ?? 0
 }
 
-export async function marcarLeida(supabase: SupabaseClient, id: string) {
+export async function marcarLeida(supabase: SupabaseClient<Database>, id: string) {
   const { error } = await supabase
     .from("notificaciones")
     .update({ leida_at: new Date().toISOString() })
@@ -55,7 +56,7 @@ export async function marcarLeida(supabase: SupabaseClient, id: string) {
   if (error) throw error
 }
 
-export async function marcarTodasLeidas(supabase: SupabaseClient) {
+export async function marcarTodasLeidas(supabase: SupabaseClient<Database>) {
   const { error } = await supabase
     .from("notificaciones")
     .update({ leida_at: new Date().toISOString() })
@@ -63,12 +64,12 @@ export async function marcarTodasLeidas(supabase: SupabaseClient) {
   if (error) throw error
 }
 
-export async function borrarNotificacion(supabase: SupabaseClient, id: string) {
+export async function borrarNotificacion(supabase: SupabaseClient<Database>, id: string) {
   const { error } = await supabase.from("notificaciones").delete().eq("id", id)
   if (error) throw error
 }
 
-export async function fetchPreferencias(supabase: SupabaseClient): Promise<PreferenciasNotificacion> {
+export async function fetchPreferencias(supabase: SupabaseClient<Database>): Promise<PreferenciasNotificacion> {
   const { data, error } = await supabase
     .from("notificacion_preferencias")
     .select("aniversarios, audiencias, casos")
@@ -78,7 +79,7 @@ export async function fetchPreferencias(supabase: SupabaseClient): Promise<Prefe
 }
 
 export async function guardarPreferencias(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   email: string,
   prefs: PreferenciasNotificacion,
 ) {
@@ -88,7 +89,7 @@ export async function guardarPreferencias(
   if (error) throw error
 }
 
-export async function enviarPrueba(supabase: SupabaseClient) {
+export async function enviarPrueba(supabase: SupabaseClient<Database>) {
   const { error } = await supabase.rpc("notificacion_de_prueba")
   if (error) throw error
 }
@@ -98,7 +99,7 @@ export async function enviarPrueba(supabase: SupabaseClient) {
  * falla acá (p.ej. 016 todavía no aplicado) no debe afectar al guardado.
  */
 export async function notificarEventoCaso(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   casoId: string | null | undefined,
   tipo: "caso_nuevo" | "caso_editado",
 ) {
