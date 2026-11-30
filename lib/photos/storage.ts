@@ -1,12 +1,13 @@
 // Subida y descarga de fotos de perfil (bucket privado archivos-casos).
 
 import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Database } from "@/lib/types/supabase"
 import { PROFILE_PHOTO_PREFIX } from "./utils"
 
 const BUCKET = "archivos-casos"
 
 /** Sube la foto ya recortada y devuelve su ruta (fotos-perfil/<uuid>.jpg). */
-export async function uploadProfilePhoto(supabase: SupabaseClient, blob: Blob): Promise<string> {
+export async function uploadProfilePhoto(supabase: SupabaseClient<Database>, blob: Blob): Promise<string> {
   const path = `${PROFILE_PHOTO_PREFIX}${crypto.randomUUID()}.jpg`
   const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
     contentType: "image/jpeg",
@@ -22,7 +23,7 @@ export async function uploadProfilePhoto(supabase: SupabaseClient, blob: Blob): 
  * Se usa para recortar una foto que ya está en los recursos: al bajarla como
  * blob no hay problemas de CORS al dibujarla en el canvas.
  */
-export async function downloadStorageImage(supabase: SupabaseClient, path: string): Promise<Blob> {
+export async function downloadStorageImage(supabase: SupabaseClient<Database>, path: string): Promise<Blob> {
   const { data, error } = await supabase.storage.from(BUCKET).download(path)
   if (error || !data) throw error ?? new Error("No se pudo descargar la imagen")
   return data
@@ -30,7 +31,7 @@ export async function downloadStorageImage(supabase: SupabaseClient, path: strin
 
 /** Links firmados (1 h) para varias fotos en un solo request. */
 export async function signPhotoUrls(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   paths: string[],
 ): Promise<Record<string, string>> {
   const unique = Array.from(new Set(paths.filter(Boolean)))

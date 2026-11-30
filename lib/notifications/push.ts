@@ -5,6 +5,7 @@
 // false y la UI explica cómo instalarla.
 
 import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Database } from "@/lib/types/supabase"
 
 export type PushStatus =
   | "unsupported" // el navegador no soporta push / service worker
@@ -50,7 +51,7 @@ async function getRegistration() {
  * registrar_push() la reasigna). Se verifica contra push_suscripciones, que
  * por RLS sólo muestra las filas propias.
  */
-export async function getPushStatus(supabase: SupabaseClient): Promise<PushStatus> {
+export async function getPushStatus(supabase: SupabaseClient<Database>): Promise<PushStatus> {
   if (typeof window === "undefined") return "unsupported"
   if (!isPushSupported()) return isIOS() && !isStandalone() ? "needs-install" : "unsupported"
   if (!VAPID_PUBLIC_KEY) return "not-configured"
@@ -66,7 +67,7 @@ export async function getPushStatus(supabase: SupabaseClient): Promise<PushStatu
   return !error && data ? "on" : "off"
 }
 
-export async function subscribePush(supabase: SupabaseClient): Promise<PushStatus> {
+export async function subscribePush(supabase: SupabaseClient<Database>): Promise<PushStatus> {
   if (!isPushSupported()) return "unsupported"
   if (!VAPID_PUBLIC_KEY) return "not-configured"
 
@@ -84,10 +85,17 @@ export async function subscribePush(supabase: SupabaseClient): Promise<PushStatu
     }))
 
   const json = sub.toJSON()
+  const endpoint = json.endpoint
+  const p256dh = json.keys?.p256dh
+  const auth = json.keys?.auth
+  if (!endpoint || !p256dh || !auth) {
+    await sub.unsubscribe().catch(() => {})
+    throw new Error("El navegador devolvió una suscripción incompleta. Probá de nuevo.")
+  }
   const { error } = await supabase.rpc("registrar_push", {
-    p_endpoint: json.endpoint,
-    p_p256dh: json.keys?.p256dh,
-    p_auth: json.keys?.auth,
+    p_endpoint: endpoint,
+    p_p256dh: p256dh,
+    p_auth: auth,
     p_user_agent: navigator.userAgent,
   })
   if (error) {
@@ -102,7 +110,7 @@ export async function subscribePush(supabase: SupabaseClient): Promise<PushStatu
  * va, se da de baja, para que en una computadora compartida no le sigan
  * llegando sus notificaciones al próximo que la use. Nunca lanza.
  */
-export async function releasePushOnSignOut(supabase: SupabaseClient): Promise<void> {
+export async function releasePushOnSignOut(supabase: SupabaseClient<Database>): Promise<void> {
   try {
     if (!isPushSupported()) return
     const reg = await navigator.serviceWorker.getRegistration("/")
@@ -117,7 +125,7 @@ export async function releasePushOnSignOut(supabase: SupabaseClient): Promise<vo
   }
 }
 
-export async function unsubscribePush(supabase: SupabaseClient): Promise<PushStatus> {
+export async function unsubscribePush(supabase: SupabaseClient<Database>): Promise<PushStatus> {
   const reg = await navigator.serviceWorker.getRegistration("/")
   const sub = await reg?.pushManager.getSubscription()
   if (sub) {

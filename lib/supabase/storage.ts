@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Database } from "@/lib/types/supabase"
 
 const BUCKET_NAME = "archivos-casos"
 
@@ -9,7 +10,7 @@ export interface UploadResult {
   error?: string
 }
 
-export async function uploadFile(supabase: SupabaseClient, file: File, folder = "general"): Promise<UploadResult> {
+export async function uploadFile(supabase: SupabaseClient<Database>, file: File, folder = "general"): Promise<UploadResult> {
   const timestamp = Date.now()
   const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_")
   const filePath = `${folder}/${timestamp}_${sanitizedName}`
@@ -34,7 +35,7 @@ export async function uploadFile(supabase: SupabaseClient, file: File, folder = 
   }
 }
 
-export async function deleteFile(supabase: SupabaseClient, filePath: string): Promise<boolean> {
+export async function deleteFile(supabase: SupabaseClient<Database>, filePath: string): Promise<boolean> {
   const { error } = await supabase.storage.from(BUCKET_NAME).remove([filePath])
 
   if (error) {
@@ -55,7 +56,7 @@ export async function deleteFile(supabase: SupabaseClient, filePath: string): Pr
  * El parametro `supabase` queda por compatibilidad con call sites existentes;
  * no se usa porque la generacion del URL es estática.
  */
-export function getFileUrl(_supabase: SupabaseClient, filePath: string): string {
+export function getFileUrl(_supabase: SupabaseClient<Database>, filePath: string): string {
   return buildApiFileUrl(filePath)
 }
 
