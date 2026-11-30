@@ -70,10 +70,10 @@ function CaseCard({ case: c, photoUrl }: CaseCardProps) {
   )
 }
 
-// Velocidad de la vitrina en px por segundo (antes cada fila tardaba un tiempo
-// fijo y las de abajo iban a la mitad: 25-46 px/s). Cada fila varía ±8% para
-// que no se muevan en bloque.
-const SPEED_PX_PER_S = 50
+// Velocidad de la vitrina en px por segundo, elegida en la maqueta aprobada
+// (antes cada fila tardaba un tiempo fijo y las de abajo iban a la mitad:
+// 25-46 px/s). Cada fila varía ±8% para que no se muevan en bloque.
+const SPEED_PX_PER_S = 30
 
 interface ScrollingRowProps {
   cases: CaseData[]
