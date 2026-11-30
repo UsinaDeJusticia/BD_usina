@@ -1,10 +1,9 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
-import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { MapPin, User, Loader2, Users } from "lucide-react"
+import { MapPin, User, Phone, Loader2, ArrowRight } from "lucide-react"
 import { type CaseListItem } from "@/lib/data/casos"
 import { useCasesList } from "@/lib/queries/casos"
 import { getStatusColor } from "@/lib/cases/status"
@@ -13,92 +12,107 @@ import { VictimPhoto } from "@/components/victims/victim-photo"
 
 type CaseData = CaseListItem
 
+const NOT_SPECIFIED = "No especificado"
+const shown = (v: string | null | undefined) => (v && v !== NOT_SPECIFIED ? v : "")
+
 interface CaseCardProps {
   case: CaseData
   photoUrl?: string | null
 }
 
-function CaseCard({ case: caseData, photoUrl }: CaseCardProps) {
-  // `content-visibility: auto` + `contain-intrinsic-size` evitan
-  // pintar y layoutear las cards que están fuera del viewport mientras
-  // el marquee las arrastra (la mayoría del tiempo).
+// Tarjeta "retrato" (diseño B aprobado): foto arriba que se funde con el
+// texto, datos del caso y, separado, el contacto de la familia.
+function CaseCard({ case: c, photoUrl }: CaseCardProps) {
+  const place = shown(c.municipio) || shown(c.provincia)
+  const where = [place, c.incidentYear].filter(Boolean).join(" · ")
+  const contact = shown(c.familyContactName)
+  const relation = shown(c.familyRelationship)
+  const phone = shown(c.familyContactPhone)
+
   return (
-    <Link href={`/casos/${caseData.id}`}>
-      <Card className="w-80 flex-shrink-0 hover:shadow-lg transition-all duration-300 border-slate-200 hover:border-blue-300 cursor-pointer hover:scale-105 [content-visibility:auto] [contain-intrinsic-size:auto_220px]">
-        <CardContent className="p-6">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3.5">
-              <VictimPhoto name={caseData.victimName} url={photoUrl} variant="avatar" size={64} />
-              <div className="min-w-0">
-                <h3 className="font-semibold text-lg text-slate-900 font-heading mb-2 line-clamp-2">
-                  {caseData.victimName}
-                </h3>
-                <Badge className={`text-xs ${getStatusColor(caseData.status)}`}>{caseData.status}</Badge>
-              </div>
-            </div>
-
-            <div className="space-y-2 text-sm text-slate-600">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-blue-600" />
-                <span className="line-clamp-1">
-                  {caseData.municipio !== "No especificado" ? caseData.municipio : caseData.provincia}
+    <Link
+      href={`/casos/${c.id}`}
+      className="block w-[172px] flex-shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:border-blue-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 [content-visibility:auto] [contain-intrinsic-size:172px_280px]"
+    >
+      <VictimPhoto name={c.victimName} url={photoUrl} variant="tile" />
+      <div className="relative -mt-6 px-2.5 pb-2.5">
+        <h3 className="mb-1.5 line-clamp-2 font-heading text-sm font-semibold leading-tight text-slate-900">
+          {c.victimName}
+        </h3>
+        <Badge className={`text-[11px] ${getStatusColor(c.status)}`}>{c.status}</Badge>
+        {where && (
+          <p className="mt-1.5 flex items-center gap-1 truncate text-xs text-slate-600">
+            <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-blue-600" aria-hidden />
+            <span className="truncate">{where}</span>
+          </p>
+        )}
+        {(contact || phone) && (
+          <div className="mt-2 space-y-0.5 border-t border-slate-100 pt-2 text-xs text-slate-600">
+            {contact && (
+              <p className="flex items-center gap-1">
+                <User className="h-3.5 w-3.5 flex-shrink-0 text-blue-600" aria-hidden />
+                <span className="truncate">
+                  {contact}
+                  {relation && ` · ${relation}`}
                 </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-blue-600" />
-                <span className="line-clamp-1">
-                  {caseData.familyContactName}
-                  {caseData.familyRelationship && ` - ${caseData.familyRelationship}`}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="w-4 h-4 text-blue-600 text-center">📞</span>
-                <span className="line-clamp-1 font-mono text-xs">{caseData.familyContactPhone}</span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-blue-600" />
-                <span className="line-clamp-1">{caseData.totalVictimsInHecho} víctimas</span>
-              </div>
-            </div>
+              </p>
+            )}
+            {phone && (
+              <p className="flex items-center gap-1 tabular-nums text-slate-700">
+                <Phone className="h-3.5 w-3.5 flex-shrink-0 text-blue-600" aria-hidden />
+                <span className="truncate">{phone}</span>
+              </p>
+            )}
           </div>
-        </CardContent>
-      </Card>
+        )}
+      </div>
     </Link>
   )
 }
+
+// Velocidad de la vitrina en px por segundo, elegida en la maqueta aprobada
+// (antes cada fila tardaba un tiempo fijo y las de abajo iban a la mitad:
+// 25-46 px/s). Cada fila varía ±8% para que no se muevan en bloque.
+const SPEED_PX_PER_S = 30
 
 interface ScrollingRowProps {
   cases: CaseData[]
   photoUrls: Record<string, string>
   direction: "left" | "right"
-  speed: number
+  index: number
 }
 
-function ScrollingRow({ cases, photoUrls, direction, speed }: ScrollingRowProps) {
-  const [duplicatedCases, setDuplicatedCases] = useState<CaseData[]>([])
+function ScrollingRow({ cases, photoUrls, direction, index }: ScrollingRowProps) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  const [duration, setDuration] = useState(40)
+  const tripled = [...cases, ...cases, ...cases]
 
+  // La animación recorre un tercio del track (una copia de las tarjetas):
+  // duración = ese ancho / velocidad. Se recalcula si cambia el tamaño.
   useEffect(() => {
-    setDuplicatedCases([...cases, ...cases, ...cases])
-  }, [cases])
+    const el = trackRef.current
+    if (!el) return
+    const speed = SPEED_PX_PER_S * (1 + ((index % 3) - 1) * 0.08)
+    const update = () => {
+      const third = el.scrollWidth / 3
+      if (third > 0) setDuration(third / speed)
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [index, cases.length])
 
   return (
-    <div className="relative overflow-hidden">
+    <div className="marquee-fade relative overflow-hidden py-1">
       <div
-        className={`flex gap-6 ${direction === "left" ? "animate-scroll-left" : "animate-scroll-right"}`}
-        style={{
-          animationDuration: `${speed}s`,
-          // Avisa al navegador que esta capa va a transformarse en cada
-          // frame para que la promueva a su propia compositor layer y
-          // evite repaints del layout principal.
-          willChange: "transform",
-        }}
+        ref={trackRef}
+        className={`flex w-max gap-3 ${direction === "left" ? "animate-scroll-left" : "animate-scroll-right"}`}
+        style={{ animationDuration: `${duration}s`, willChange: "transform" }}
       >
-        {duplicatedCases.map((caseData, index) => (
+        {tripled.map((caseData, i) => (
           <CaseCard
-            key={`${caseData.id}-${index}`}
+            key={`${caseData.id}-${i}`}
             case={caseData}
             photoUrl={caseData.photoPath ? photoUrls[caseData.photoPath] : null}
           />
@@ -111,7 +125,7 @@ function ScrollingRow({ cases, photoUrls, direction, speed }: ScrollingRowProps)
 // Vista animada de la home: vitrina, no listado completo. Limitamos a
 // los más recientes para no triplicar 200 cards en el DOM (3x = animación
 // de marquee). Con la query ordenada por created_at desc esto deja los
-// últimos 24 casos -> 6 filas de 4 -> ~72 nodos animados en el DOM.
+// últimos 24 casos -> 3 filas de 8 -> ~72 nodos animados en el DOM.
 const VITRINA_MAX_CASES = 24
 
 export function AnimatedCasesGrid() {
@@ -122,7 +136,9 @@ export function AnimatedCasesGrid() {
   useEffect(() => {
     const cases = allCases.slice(0, VITRINA_MAX_CASES)
     if (cases.length > 0) {
-      const chunkSize = 4
+      // 8 por fila: con tarjetas de 172 px, cada copia del track mide ~1470 px,
+      // más que el ancho de la pantalla, así nunca queda un hueco al girar.
+      const chunkSize = 8
       const caseRows = []
       for (let i = 0; i < cases.length; i += chunkSize) {
         caseRows.push(cases.slice(i, i + chunkSize))
@@ -160,25 +176,30 @@ export function AnimatedCasesGrid() {
   }
 
   return (
-    <div className="space-y-8 py-8">
-      <div className="text-center mb-12">
-        <h2 className="text-3xl font-bold text-slate-900 font-heading mb-4">Casos Recientes</h2>
-        <p className="text-lg text-slate-600 max-w-2xl mx-auto">Base de datos de víctimas</p>
+    <div className="py-4">
+      <div className="mb-4 flex items-baseline justify-between gap-4">
+        <h2 className="font-heading text-xl font-bold text-slate-900 sm:text-2xl">Casos recientes</h2>
+        <Link
+          href="/casos"
+          className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-blue-700 hover:text-blue-800"
+        >
+          Ver todos <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
       </div>
 
-      <div className="space-y-8">
+      <div className="space-y-3">
         {rows.map((rowCases, index) => (
           <ScrollingRow
             key={index}
             cases={rowCases}
             photoUrls={photoUrls}
             direction={index % 2 === 0 ? "left" : "right"}
-            speed={30 + index * 5}
+            index={index}
           />
         ))}
       </div>
 
-      <div className="text-center mt-12">
+      <div className="mt-8 text-center">
         <Link
           href="/casos"
           className="inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"

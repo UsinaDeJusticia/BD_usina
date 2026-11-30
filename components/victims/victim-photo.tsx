@@ -10,7 +10,7 @@ import { colorFor, initials } from "@/lib/photos/utils"
 interface Props {
   name: string
   url?: string | null
-  variant: "card" | "hero" | "avatar"
+  variant: "card" | "hero" | "tile" | "avatar"
   /** Sólo avatar: lado en px. */
   size?: number
   className?: string
@@ -53,15 +53,19 @@ export function VictimPhoto({ name, url, variant, size = 40, className }: Props)
   }
 
   const isHero = variant === "hero"
+  const isTile = variant === "tile"
   const box = isHero
     ? "victim-photo-hero h-[300px] w-full rounded-t-[18px] sm:h-[320px] sm:w-[300px] sm:rounded-tr-none"
-    : "victim-photo-fade h-[300px] w-full rounded-t-2xl"
+    : isTile
+      ? "victim-photo-tile h-[132px] w-full"
+      : "victim-photo-fade h-[300px] w-full rounded-t-2xl"
 
   return showImage ? (
     <img
       src={url!}
       alt={`Foto de ${name}`}
       loading={isHero ? "eager" : "lazy"}
+      draggable={false}
       decoding="async"
       onError={() => setFailed(true)}
       className={cn("block shrink-0 object-cover", box, className)}
@@ -75,7 +79,12 @@ export function VictimPhoto({ name, url, variant, size = 40, className }: Props)
     >
       <span
         className={cn("font-heading font-bold", isHero && "sm:pr-20")}
-        style={{ color: tone.fg, fontSize: isHero ? 96 : 88, letterSpacing: -2, paddingBottom: isHero ? 70 : 60 }}
+        style={{
+          color: tone.fg,
+          fontSize: isHero ? 96 : isTile ? 44 : 88,
+          letterSpacing: isTile ? -1 : -2,
+          paddingBottom: isHero ? 70 : isTile ? 26 : 60,
+        }}
       >
         {label}
       </span>

@@ -10,6 +10,8 @@ export interface CaseListItem {
   id: string
   victimName: string
   incidentDate: string
+  /** Año del hecho, o null si no se cargó la fecha. */
+  incidentYear: string | null
   municipio: string
   provincia: string
   status: string
@@ -109,6 +111,7 @@ export async function fetchCasesList(
       id: c.id,
       victimName: victima.nombre_completo || "Sin nombre",
       incidentDate: hecho.fecha_hecho || new Date().toISOString(),
+      incidentYear: hecho.fecha_hecho ? String(hecho.fecha_hecho).slice(0, 4) : null,
       municipio: hecho.municipio || NOT_SPECIFIED,
       provincia: hecho.provincia || NOT_SPECIFIED,
       status,
