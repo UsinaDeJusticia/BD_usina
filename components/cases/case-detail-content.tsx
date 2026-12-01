@@ -370,7 +370,8 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
       setIsLoading(true)
       setError(null)
 
-      // Strategy 1: Find by caso.id (new structure)
+      // La página ya resolvió el id (lib/cases/resolve-case-id.ts): siempre
+      // es el id de un caso. Los links viejos por víctima o hecho redirigen.
       const { data: casosArray } = await supabase
         .from("casos")
         .select("id, victima_id, hecho_id, estado_general, estado")
@@ -381,22 +382,6 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
         return
       }
 
-      // Strategy 2: Find by victima.id (legacy cases)
-      const { data: victimasArray } = await supabase.from("victimas").select("*").eq("id", caseId)
-
-      if (victimasArray && victimasArray.length > 0) {
-        await loadLegacyCase(victimasArray[0])
-        return
-      }
-
-      // Strategy 3: Find by hecho.id
-      const { data: hechosArray } = await supabase.from("hechos").select("*, victimas(*)").eq("id", caseId)
-
-      if (hechosArray && hechosArray.length > 0) {
-        await loadLegacyCaseFromHecho(hechosArray[0])
-        return
-      }
-
       setError("Caso no encontrado")
     } catch (err: any) {
       console.error("Error fetching case data:", err.message)
@@ -404,53 +389,6 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
     } finally {
       setIsLoading(false)
     }
-  }
-
-  const loadLegacyCase = async (victimaData: any) => {
-    const { data: hechosArray } = await supabase.from("hechos").select("*").eq("victima_id", victimaData.id)
-    const hechoData = hechosArray?.[0] || null
-
-    let casoId = victimaData.id
-    let estadoGeneral = "En investigación"
-    let estado = null
-
-    if (hechoData) {
-      const { data: casosArray } = await supabase
-        .from("casos")
-        .select("id, estado_general, estado")
-        .eq("hecho_id", hechoData.id)
-        .limit(1)
-
-      if (casosArray && casosArray.length > 0) {
-        casoId = casosArray[0].id
-        estadoGeneral = casosArray[0].estado_general || estadoGeneral
-        estado = casosArray[0].estado
-      }
-    }
-
-    await loadFullCaseData(casoId, victimaData, hechoData, estadoGeneral, estado)
-  }
-
-  const loadLegacyCaseFromHecho = async (hechoData: any) => {
-    const victimaData = hechoData.victimas || null
-
-    let casoId = victimaData?.id || hechoData.id
-    let estadoGeneral = "En investigación"
-    let estado = null
-
-    const { data: casosArray } = await supabase
-      .from("casos")
-      .select("id, estado_general, estado")
-      .eq("hecho_id", hechoData.id)
-      .limit(1)
-
-    if (casosArray && casosArray.length > 0) {
-      casoId = casosArray[0].id
-      estadoGeneral = casosArray[0].estado_general || estadoGeneral
-      estado = casosArray[0].estado
-    }
-
-    await loadFullCaseData(casoId, victimaData, hechoData, estadoGeneral, estado)
   }
 
   const loadCaseWithData = async (casoData: any) => {

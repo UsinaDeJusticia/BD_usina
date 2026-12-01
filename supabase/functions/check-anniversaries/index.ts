@@ -62,10 +62,12 @@ interface Victima {
   nombre_completo: string;
   fecha_nacimiento: string | null;
   fecha_fallecimiento: string | null;
+  casos: { id: string }[] | null;
 }
 
 interface Anniversary {
   victimaId: string;
+  casoId: string | null;
   nombre: string;
   tipo: "cumpleaños" | "fallecimiento";
   años: number;
@@ -106,7 +108,8 @@ async function notifyInApp(supabase: Supa, anniversaries: Anniversary[], targetI
         p_tipo: "aniversario",
         p_titulo: titulo.slice(0, 200),
         p_cuerpo: "Preaviso para preparar el contenido conmemorativo.",
-        p_url: `/casos/${a.victimaId}`,
+        // Link al caso (la dirección de un caso es su id). Sin caso, al listado.
+        p_url: a.casoId ? `/casos/${a.casoId}` : "/casos",
         p_dedupe_key: `aniversario:${a.tipo}:${a.victimaId}:${targetISO}`,
       });
       if (error) throw new Error(error.message);
@@ -194,7 +197,7 @@ Deno.serve(async (req) => {
     // 1. Traer víctimas con al menos una fecha cargada.
     const { data: victimas, error } = await supabase
       .from("victimas")
-      .select("id, nombre_completo, fecha_nacimiento, fecha_fallecimiento")
+      .select("id, nombre_completo, fecha_nacimiento, fecha_fallecimiento, casos(id)")
       .or("fecha_nacimiento.not.is.null,fecha_fallecimiento.not.is.null");
 
     if (error) {
@@ -215,6 +218,7 @@ Deno.serve(async (req) => {
         if (d !== targetDay || m !== targetMonth) return;
         anniversaries.push({
           victimaId: victima.id,
+          casoId: victima.casos?.[0]?.id ?? null,
           nombre: victima.nombre_completo || "Sin nombre",
           tipo,
           años: targetYear - y,

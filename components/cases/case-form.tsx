@@ -100,43 +100,13 @@ export function CaseForm({ mode, caseId }: CaseFormProps) {
       let hechoId: string | null = null
       let casoId: string | null = null
 
-      // Strategy 1: Try to find by caso.id first
+      // La página ya resolvió el id (lib/cases/resolve-case-id.ts): siempre
+      // es el id de un caso.
       const { data: casoData } = await supabase.from("casos").select("*").eq("id", caseId).maybeSingle()
-
-      if (casoData) {
-        casoId = casoData.id
-        victimaId = casoData.victima_id
-        hechoId = casoData.hecho_id
-      } else {
-        // Strategy 2: Try to find by victima.id
-        const { data: victimaCheck } = await supabase.from("victimas").select("id").eq("id", caseId).maybeSingle()
-
-        if (victimaCheck) {
-          victimaId = victimaCheck.id
-
-          const { data: hechoCheck } = await supabase
-            .from("hechos")
-            .select("id")
-            .eq("victima_id", victimaId)
-            .maybeSingle()
-
-          if (hechoCheck) {
-            hechoId = hechoCheck.id
-          }
-        } else {
-          // Strategy 3: Try to find by hecho.id
-          const { data: hechoCheck } = await supabase
-            .from("hechos")
-            .select("id, victima_id")
-            .eq("id", caseId)
-            .maybeSingle()
-
-          if (hechoCheck) {
-            hechoId = hechoCheck.id
-            victimaId = hechoCheck.victima_id
-          }
-        }
-      }
+      if (!casoData) throw new Error("Caso no encontrado.")
+      casoId = casoData.id
+      victimaId = casoData.victima_id
+      hechoId = casoData.hecho_id
 
       if (!victimaId) {
         throw new Error("No se pudo encontrar la víctima asociada a este caso.")
