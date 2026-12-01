@@ -257,7 +257,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "crear_notificaciones":
+            "backup_export":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"crear_notificaciones":
 { Args: { "p_cuerpo"?: string,"p_dedupe_key"?: string,"p_excluir_email"?: string,"p_tipo": string,"p_titulo": string,"p_url"?: string }; Returns: number
                            },
 "delete_caso":

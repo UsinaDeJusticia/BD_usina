@@ -423,3 +423,6 @@ verify_jwt = true
 # x-cron-secret; no lleva JWT. Sin el secreto correcto responde 401.
 [functions.send-push]
 verify_jwt = false
+
+[functions.backup-drive]
+verify_jwt = true
