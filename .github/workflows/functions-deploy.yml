@@ -1,11 +1,17 @@
 name: Edge functions a producción
 
-# Publica las edge functions de supabase/functions cuando cambian en main.
-# Usa el mismo environment "db-production" (aprobación obligatoria) y el mismo
-# seguro DB_DEPLOY_ENABLED que las migraciones. La configuración de cada
-# función (p.ej. verify_jwt) sale de supabase/config.toml.
-# Los secretos de las funciones (VAPID, CRON_SECRET, etc.) NO se tocan: siguen
-# configurados en Supabase → Edge Functions → Secrets.
+# Publica SÓLO las edge functions de supabase/functions que cambiaron en el
+# push a main (o las que se elijan a mano). Usa el mismo environment
+# "db-production" (aprobación obligatoria) y el mismo seguro DB_DEPLOY_ENABLED
+# que las migraciones. Ver docs/migraciones.md.
+#
+# 1. "plan" (sin acceso a producción) lista en el resumen del run qué
+#    funciones se van a publicar, ANTES de pedir aprobación.
+# 2. "deploy" espera la aprobación y, antes de publicar cada función que ya
+#    existe en producción, compara su verify_jwt con supabase/config.toml: si
+#    no coinciden, no publica nada (cambiarlo podría cortar, por ejemplo, el
+#    aviso diario de aniversarios).
+# Los secretos de las funciones (VAPID, CRON_SECRET, etc.) NO se tocan.
 
 on:
   push:
@@ -13,6 +19,11 @@ on:
     paths:
       - "supabase/functions/**"
   workflow_dispatch:
+    inputs:
+      functions:
+        description: "Funciones a publicar, separadas por coma (p. ej. backup-drive)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -22,14 +33,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  plan:
     if: vars.DB_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      functions: ${{ steps.plan.outputs.functions }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Funciones a publicar
+        id: plan
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+          MANUAL: ${{ inputs.functions }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            list=$(echo "$MANUAL" | tr ', ' '\n\n' | sed '/^$/d' | sort -u)
+          elif [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            list=""
+          else
+            list=$( (git diff --name-only "$BEFORE" "$GITHUB_SHA" -- supabase/functions || true) \
+              | awk -F/ 'NF >= 4 && $3 !~ /^_/ {print $3}' | sort -u)
+          fi
+
+          # Sólo funciones que existen en el repo (con index.ts).
+          ok=""
+          for f in $list; do
+            if [ -f "supabase/functions/$f/index.ts" ]; then ok="$ok $f"; else echo "::warning::$f no existe en supabase/functions (se ignora)"; fi
+          done
+          ok=$(echo $ok)
+
+          {
+            echo "## Edge functions a publicar"
+            echo
+            if [ -z "$ok" ]; then echo "Ninguna."; else for f in $ok; do echo "- \`$f\`"; done; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "functions=$ok" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.functions != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: db-production
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       PROJECT_REF: cvxlbhykhvefufikspsm
+      FUNCTIONS: ${{ needs.plan.outputs.functions }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,13 +92,32 @@ jobs:
         with:
           version: 2.122.1
 
-      - name: Publicar funciones
+      - name: verify_jwt de producción igual al de config.toml
         run: |
           set -euo pipefail
-          for dir in supabase/functions/*/; do
-            name=$(basename "$dir")
-            [ -f "$dir/index.ts" ] || continue
-            echo "::group::$name"
-            supabase functions deploy "$name" --project-ref "$PROJECT_REF"
+          live=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions")
+          fail=0
+          for f in $FUNCTIONS; do
+            want=$(awk -v s="[functions.$f]" '$0==s{x=1;next} /^\[/{x=0} x && /^verify_jwt/ {gsub(/[^a-z]/,"",$3); print $3}' supabase/config.toml)
+            want=${want:-true}
+            have=$(echo "$live" | jq -r --arg f "$f" '.[] | select(.slug==$f) | .verify_jwt' )
+            if [ -z "$have" ]; then
+              echo "$f: nueva en producción (verify_jwt=$want)"
+            elif [ "$have" != "$want" ]; then
+              echo "::error::$f: en producción verify_jwt=$have pero config.toml dice $want. Corregí config.toml o la configuración en Supabase antes de publicar."
+              fail=1
+            else
+              echo "$f: verify_jwt=$have (coincide)"
+            fi
+          done
+          exit $fail
+
+      - name: Publicar
+        run: |
+          set -euo pipefail
+          for f in $FUNCTIONS; do
+            echo "::group::$f"
+            supabase functions deploy "$f" --project-ref "$PROJECT_REF"
             echo "::endgroup::"
           done
