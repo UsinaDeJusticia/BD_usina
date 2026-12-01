@@ -1,5 +1,6 @@
 "use client"
 
+import { presentaAmicus } from "@/lib/cases/payloads"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -1132,7 +1133,7 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
                     <p className="text-slate-900">{USINA_AMICUS_LABEL[seguimiento.abogado_usina_amicus]}</p>
                   </div>
                 )}
-                {seguimiento.abogado_amicus_firmante && (
+                {seguimiento.abogado_amicus_firmante && presentaAmicus(seguimiento.abogado_usina_amicus) && (
                   <div>
                     <label className="text-sm font-medium text-slate-500">Abogado/a que firma el amicus</label>
                     <p className="text-slate-900">{seguimiento.abogado_amicus_firmante}</p>

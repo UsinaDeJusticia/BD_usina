@@ -1,5 +1,6 @@
 "use client"
 
+import { presentaAmicus } from "@/lib/cases/payloads"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -292,7 +293,7 @@ export function FollowUpForm({
             </Select>
           </div>
 
-          {(data.abogadoUsinaAmicus === "amicus" || data.abogadoUsinaAmicus === "ambos") && (
+          {presentaAmicus(data.abogadoUsinaAmicus) && (
             <div className="mb-4">
               <Label htmlFor="abogadoAmicusFirmante" className="text-sm font-medium text-slate-700">
                 Abogado/a que firma el amicus

@@ -79,6 +79,11 @@ export function buildInstanciaFields(instancia: any): TablesUpdate<"instancias_j
   }
 }
 
+/** ¿La opción "¿Usina patrocina o presenta amicus?" incluye presentar amicus? */
+export function presentaAmicus(opcion: string | null | undefined): boolean {
+  return opcion === "amicus" || opcion === "ambos"
+}
+
 export function buildSeguimientoRow(followUp: any, hechoId: string | null): TablesInsert<"seguimiento"> {
   return {
     hecho_id: hechoId,
@@ -102,7 +107,11 @@ export function buildSeguimientoRow(followUp: any, hechoId: string | null): Tabl
     parentesco_otro: followUp.parentescoOtro || null,
     tiene_abogado_querellante: followUp.tieneAbogadoQuerellante || "ns_nc",
     abogado_usina_amicus: followUp.abogadoUsinaAmicus || null,
-    abogado_amicus_firmante: followUp.abogadoAmicusFirmante?.trim() || null,
+    // Sólo si Usina presenta amicus: si después se cambia la opción, el campo
+    // se oculta y el nombre no tiene que quedar guardado.
+    abogado_amicus_firmante: presentaAmicus(followUp.abogadoUsinaAmicus)
+      ? followUp.abogadoAmicusFirmante?.trim() || null
+      : null,
     lista_miembros_asignados: followUp.listaMiembrosAsignados || null,
     lista_contactos_familiares: followUp.listaContactosFamiliares || null,
     datos_abogados_querellantes: followUp.datosAbogadosQuerellantes || null,

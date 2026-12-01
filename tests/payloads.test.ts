@@ -85,6 +85,15 @@ describe("payloads de casos", () => {
     expect(row.primer_contacto).toBe(true)
     expect(row.abogado_usina_amicus).toBe("amicus")
     expect(row.abogado_amicus_firmante).toBe("Laura Pérez")
-    expect(buildSeguimientoRow({ abogadoAmicusFirmante: "   " }, "h1").abogado_amicus_firmante).toBeNull()
+    expect(
+      buildSeguimientoRow({ abogadoUsinaAmicus: "ambos", abogadoAmicusFirmante: "   " }, "h1").abogado_amicus_firmante,
+    ).toBeNull()
+  })
+
+  it("si Usina deja de presentar amicus, no se guarda el abogado firmante", () => {
+    for (const opcion of ["patrocina", "ninguno", "", undefined]) {
+      const row = buildSeguimientoRow({ abogadoUsinaAmicus: opcion, abogadoAmicusFirmante: "Laura Pérez" }, "h1")
+      expect(row.abogado_amicus_firmante).toBeNull()
+    }
   })
 })
