@@ -82,7 +82,8 @@ export function buildInstanciaFields(instancia: any): TablesUpdate<"instancias_j
 export function buildSeguimientoRow(followUp: any, hechoId: string | null): TablesInsert<"seguimiento"> {
   return {
     hecho_id: hechoId,
-    primer_contacto: followUp.primerContacto || null,
+    // Casilla sí/no: sin marcar es "No" (antes se guardaba vacío).
+    primer_contacto: !!followUp.primerContacto,
     como_llego_caso: followUp.comoLlegoCaso || null,
     miembro_asignado: followUp.miembroAsignado || null,
     contacto_familia: followUp.contactoFamiliar || null,
@@ -101,7 +102,7 @@ export function buildSeguimientoRow(followUp: any, hechoId: string | null): Tabl
     parentesco_otro: followUp.parentescoOtro || null,
     tiene_abogado_querellante: followUp.tieneAbogadoQuerellante || "ns_nc",
     abogado_usina_amicus: followUp.abogadoUsinaAmicus || null,
-    abogado_amicus_firmante: followUp.abogadoAmicusFirmante || null,
+    abogado_amicus_firmante: followUp.abogadoAmicusFirmante?.trim() || null,
     lista_miembros_asignados: followUp.listaMiembrosAsignados || null,
     lista_contactos_familiares: followUp.listaContactosFamiliares || null,
     datos_abogados_querellantes: followUp.datosAbogadosQuerellantes || null,

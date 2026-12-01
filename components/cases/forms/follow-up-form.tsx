@@ -292,6 +292,21 @@ export function FollowUpForm({
             </Select>
           </div>
 
+          {(data.abogadoUsinaAmicus === "amicus" || data.abogadoUsinaAmicus === "ambos") && (
+            <div className="mb-4">
+              <Label htmlFor="abogadoAmicusFirmante" className="text-sm font-medium text-slate-700">
+                Abogado/a que firma el amicus
+              </Label>
+              <Input
+                id="abogadoAmicusFirmante"
+                placeholder="Nombre y apellido"
+                value={data.abogadoAmicusFirmante || ""}
+                onChange={(e) => handleChange("abogadoAmicusFirmante", e.target.value)}
+                className="border-slate-300 bg-white mt-1 w-full md:w-96"
+              />
+            </div>
+          )}
+
           {data.tieneAbogadoQuerellante === "si" && (
             <>
               <div className="flex justify-between items-center mb-3">
