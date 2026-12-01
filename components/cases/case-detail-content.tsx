@@ -1,5 +1,6 @@
 "use client"
 
+import { presentaAmicus } from "@/lib/cases/payloads"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -123,6 +124,13 @@ interface Imputado {
   instancias_judiciales: InstanciaJudicial[]
 }
 
+const USINA_AMICUS_LABEL: Record<string, string> = {
+  patrocina: "Usina patrocina",
+  amicus: "Usina presenta amicus",
+  ambos: "Patrocina y presenta amicus",
+  ninguno: "Ninguno",
+}
+
 interface Seguimiento {
   id: string
   primer_contacto: boolean | null
@@ -137,6 +145,8 @@ interface Seguimiento {
   tipo_acompanamiento: string[] | null
   abogado_querellante: string | null
   amicus_curiae: boolean | null
+  abogado_usina_amicus: string | null
+  abogado_amicus_firmante: string | null
   notas_seguimiento: string | null
   proximas_acciones: string | null
 }
@@ -1100,12 +1110,11 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
                     <p className="text-slate-900">{seguimiento.como_llego_caso}</p>
                   </div>
                 )}
-                {seguimiento.primer_contacto !== null && (
-                  <div>
-                    <label className="text-sm font-medium text-slate-500">Primer Contacto</label>
-                    <p className="text-slate-900">{seguimiento.primer_contacto ? "Sí" : "No"}</p>
-                  </div>
-                )}
+                <div>
+                  <label className="text-sm font-medium text-slate-500">Primer Contacto</label>
+                  {/* Sin marcar = "No" (las fichas viejas lo tienen vacío). */}
+                  <p className="text-slate-900">{seguimiento.primer_contacto ? "Sí" : "No"}</p>
+                </div>
                 {seguimiento.abogado_querellante && (
                   <div>
                     <label className="text-sm font-medium text-slate-500">Abogado Querellante</label>
@@ -1116,6 +1125,18 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
                   <div>
                     <label className="text-sm font-medium text-slate-500">Amicus Curiae</label>
                     <p className="text-slate-900">{seguimiento.amicus_curiae ? "Sí" : "No"}</p>
+                  </div>
+                )}
+                {seguimiento.abogado_usina_amicus && USINA_AMICUS_LABEL[seguimiento.abogado_usina_amicus] && (
+                  <div>
+                    <label className="text-sm font-medium text-slate-500">Patrocinio / amicus de Usina</label>
+                    <p className="text-slate-900">{USINA_AMICUS_LABEL[seguimiento.abogado_usina_amicus]}</p>
+                  </div>
+                )}
+                {seguimiento.abogado_amicus_firmante && presentaAmicus(seguimiento.abogado_usina_amicus) && (
+                  <div>
+                    <label className="text-sm font-medium text-slate-500">Abogado/a que firma el amicus</label>
+                    <p className="text-slate-900">{seguimiento.abogado_amicus_firmante}</p>
                   </div>
                 )}
               </div>

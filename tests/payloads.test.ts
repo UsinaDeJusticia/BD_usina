@@ -73,5 +73,27 @@ describe("payloads de casos", () => {
     expect(row.hecho_id).toBe("h1")
     expect(row.tiene_abogado_querellante).toBe("ns_nc")
     expect(row.amicus_curiae).toBe(false)
+    expect(row.primer_contacto).toBe(false) // sin marcar = "No", no vacío
+    expect(row.abogado_amicus_firmante).toBeNull()
+  })
+
+  it("buildSeguimientoRow guarda primer contacto y abogado firmante del amicus", () => {
+    const row = buildSeguimientoRow(
+      { primerContacto: true, abogadoUsinaAmicus: "amicus", abogadoAmicusFirmante: "  Laura Pérez  " },
+      "h1",
+    )
+    expect(row.primer_contacto).toBe(true)
+    expect(row.abogado_usina_amicus).toBe("amicus")
+    expect(row.abogado_amicus_firmante).toBe("Laura Pérez")
+    expect(
+      buildSeguimientoRow({ abogadoUsinaAmicus: "ambos", abogadoAmicusFirmante: "   " }, "h1").abogado_amicus_firmante,
+    ).toBeNull()
+  })
+
+  it("si Usina deja de presentar amicus, no se guarda el abogado firmante", () => {
+    for (const opcion of ["patrocina", "ninguno", "", undefined]) {
+      const row = buildSeguimientoRow({ abogadoUsinaAmicus: opcion, abogadoAmicusFirmante: "Laura Pérez" }, "h1")
+      expect(row.abogado_amicus_firmante).toBeNull()
+    }
   })
 })

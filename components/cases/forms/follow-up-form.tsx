@@ -1,5 +1,6 @@
 "use client"
 
+import { presentaAmicus } from "@/lib/cases/payloads"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -291,6 +292,21 @@ export function FollowUpForm({
               </SelectContent>
             </Select>
           </div>
+
+          {presentaAmicus(data.abogadoUsinaAmicus) && (
+            <div className="mb-4">
+              <Label htmlFor="abogadoAmicusFirmante" className="text-sm font-medium text-slate-700">
+                Abogado/a que firma el amicus
+              </Label>
+              <Input
+                id="abogadoAmicusFirmante"
+                placeholder="Nombre y apellido"
+                value={data.abogadoAmicusFirmante || ""}
+                onChange={(e) => handleChange("abogadoAmicusFirmante", e.target.value)}
+                className="border-slate-300 bg-white mt-1 w-full md:w-96"
+              />
+            </div>
+          )}
 
           {data.tieneAbogadoQuerellante === "si" && (
             <>
