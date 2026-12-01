@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # para buscar la última publicación exitosa
 
 concurrency:
   group: functions-deploy
@@ -50,15 +51,28 @@ jobs:
           BEFORE: ${{ github.event.before }}
           EVENT: ${{ github.event_name }}
           MANUAL: ${{ inputs.functions }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           if [ "$EVENT" = "workflow_dispatch" ]; then
             list=$(echo "$MANUAL" | tr ', ' '\n\n' | sed '/^$/d' | sort -u)
-          elif [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-            list=""
           else
-            list=$( (git diff --name-only "$BEFORE" "$GITHUB_SHA" -- supabase/functions || true) \
-              | awk -F/ 'NF >= 4 && $3 !~ /^_/ {print $3}' | sort -u)
+            # Base: el commit de la última publicación exitosa de este workflow
+            # en main. Así, si un run quedó cancelado o rechazado (GitHub
+            # descarta runs pendientes cuando llegan varios), sus cambios se
+            # publican en el siguiente. Sin publicación previa: el push anterior.
+            base=$(gh api "repos/$REPO/actions/workflows/functions-deploy.yml/runs?branch=main&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // empty' 2>/dev/null || true)
+            if [ -n "$base" ] && ! git merge-base --is-ancestor "$base" "$GITHUB_SHA" 2>/dev/null; then base=""; fi
+            if [ -z "$base" ]; then base="${BEFORE:-}"; fi
+            if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+              list=""
+            else
+              echo "Cambios desde $base"
+              list=$( (git diff --name-only "$base" "$GITHUB_SHA" -- supabase/functions || true) \
+                | awk -F/ 'NF >= 4 && $3 !~ /^_/ {print $3}' | sort -u)
+            fi
           fi
 
           # Sólo funciones que existen en el repo (con index.ts).
