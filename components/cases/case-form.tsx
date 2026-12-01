@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/client"
 import { Badge } from "@/components/ui/badge"
 import { useQueryClient } from "@tanstack/react-query"
 import { queryKeys } from "@/lib/queries/keys"
-import { findUnsafeResourceUrls } from "@/lib/cases/payloads"
+import { findUnsafeResourceUrls, initialIncidentDate } from "@/lib/cases/payloads"
 import { saveCase } from "@/lib/cases/save-case"
 import { notificarEventoCaso } from "@/lib/notifications/api"
 
@@ -387,9 +387,9 @@ export function CaseForm({ mode, caseId }: CaseFormProps) {
           tipoCrimen: hechoData?.tipo_crimen || "",
           tipoArma: hechoData?.tipo_arma || "",
           estadoCaso: casoData?.estado || "En investigación",
-          // La fecha vive en el hecho; respaldo: la que se cargaba en la
-          // víctima (fichas viejas). Al guardar queda en el hecho.
-          fechaHecho: hechoData?.fecha_hecho || allVictims.find((v: any) => v.fechaHecho)?.fechaHecho || "",
+          // La fecha vive en el hecho; respaldo para fichas viejas: la de las
+          // víctimas, sólo si todas coinciden. Al guardar queda en el hecho.
+          fechaHecho: initialIncidentDate(hechoData?.fecha_hecho, allVictims.map((v: any) => v.fechaHecho)),
         },
         accused: imputadosWithResources,
         followUp: {

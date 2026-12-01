@@ -3,6 +3,7 @@ import {
   buildResourceInsert,
   buildResourceUpdate,
   buildSeguimientoRow,
+  initialIncidentDate,
   buildVictimRow,
   findUnsafeResourceUrls,
   hasResourceContent,
@@ -95,5 +96,13 @@ describe("payloads de casos", () => {
       const row = buildSeguimientoRow({ abogadoUsinaAmicus: opcion, abogadoAmicusFirmante: "Laura Pérez" }, "h1")
       expect(row.abogado_amicus_firmante).toBeNull()
     }
+  })
+
+  it("initialIncidentDate: usa la del hecho, o la de las víctimas sólo si coinciden", () => {
+    expect(initialIncidentDate("2024-01-01", ["2023-05-05"])).toBe("2024-01-01")
+    expect(initialIncidentDate(null, ["2024-06-03", "", null, "2024-06-03"])).toBe("2024-06-03")
+    // Fechas distintas entre víctimas del mismo hecho: no se elige ninguna.
+    expect(initialIncidentDate(null, ["2024-06-03", "2024-01-01"])).toBe("")
+    expect(initialIncidentDate(undefined, [])).toBe("")
   })
 })
