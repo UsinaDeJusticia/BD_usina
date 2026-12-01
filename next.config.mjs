@@ -4,17 +4,16 @@
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://*.supabase.co"
 const supabaseWs = supabaseUrl.replace(/^http/, "ws")
 
-// Content-Security-Policy en modo REPORT-ONLY: el navegador NO bloquea nada,
-// sólo informa violaciones en la consola. Así se valida la política en
-// producción sin riesgo de romper la app. Cuando la consola esté limpia,
-// renombrar la key a "Content-Security-Policy" para hacerla efectiva.
+// Content-Security-Policy EFECTIVA (desde diciembre 2026; antes estuvo en
+// modo report-only desde el 22/11). Si algo se bloquea, el navegador lo
+// informa a /api/csp-report y queda en los logs de Vercel ("[csp]").
 const cspDirectives = [
   "default-src 'self'",
   // Next.js inyecta scripts inline para la hidratación.
   "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
   "style-src 'self' 'unsafe-inline'",
   // Recursos de casos pueden ser imágenes externas (notas de prensa).
-  `img-src 'self' data: blob: https:`,
+  `img-src 'self' data: blob: https: ${supabaseUrl}`,
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseUrl} ${supabaseWs} https://apis.datos.gob.ar https://restcountries.com https://va.vercel-scripts.com`,
   // Preview de PDFs/videos: /api/files redirige a un signed URL de Supabase.
@@ -26,13 +25,14 @@ const cspDirectives = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
+  "report-uri /api/csp-report",
 ]
 
 // Headers de seguridad aplicados a todas las rutas.
 // Set "safe": no rompen integraciones existentes (Supabase, Resend, Google OAuth).
 const securityHeaders = [
   {
-    key: "Content-Security-Policy-Report-Only",
+    key: "Content-Security-Policy",
     value: cspDirectives.join("; "),
   },
   // Forzar HTTPS por 2 años (con preload elegibilidad).

@@ -2,8 +2,8 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { Download, FileText } from "lucide-react"
-import { safeExternalUrl } from "@/lib/url"
+import { Download, ExternalLink, FileText } from "lucide-react"
+import { isOwnFileUrl, safeExternalUrl } from "@/lib/url"
 
 interface FilePreviewDialogProps {
   open: boolean
@@ -21,8 +21,30 @@ export function FilePreviewDialog({ open, onOpenChange, url: rawUrl, tipo, titul
   const isPDF = archivoTipo === "application/pdf" || tipo === "Resolución judicial" || url?.endsWith(".pdf")
   const isVideo = archivoTipo?.startsWith("video/") || tipo === "Video"
   const isAudio = archivoTipo?.startsWith("audio/") || tipo === "Audio"
+  // PDF, video y audio de otros sitios no se embeben (lo impide la CSP y
+  // muchos sitios no lo permiten): se ofrecen en una pestaña nueva.
+  const embeddable = isOwnFileUrl(url)
 
   const renderPreview = () => {
+    if (url && !isImage && !embeddable && (isPDF || isVideo || isAudio)) {
+      return (
+        <div className="flex flex-col items-center justify-center p-12 gap-4">
+          <div className="w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center">
+            <ExternalLink className="w-12 h-12 text-slate-400" />
+          </div>
+          <p className="text-slate-600 text-center max-w-sm">
+            Este archivo está en otro sitio y no se puede mostrar acá.
+          </p>
+          <Button asChild>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="w-4 h-4 mr-2" />
+              Abrir en una pestaña nueva
+            </a>
+          </Button>
+        </div>
+      )
+    }
+
     if (isImage) {
       return (
         <div className="flex items-center justify-center p-4">

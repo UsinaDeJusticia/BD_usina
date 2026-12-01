@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isUnsafeExternalUrl, normalizeExternalUrl, safeExternalUrl } from "@/lib/url"
+import { isOwnFileUrl, isUnsafeExternalUrl, normalizeExternalUrl, safeExternalUrl } from "@/lib/url"
 
 describe("normalizeExternalUrl", () => {
   it("acepta http y https", () => {
@@ -43,5 +43,20 @@ describe("normalizeExternalUrl", () => {
   it("safeExternalUrl devuelve undefined para valores peligrosos", () => {
     expect(safeExternalUrl("javascript:alert(1)")).toBeUndefined()
     expect(safeExternalUrl("https://ok.org")).toBe("https://ok.org")
+  })
+})
+
+describe("isOwnFileUrl", () => {
+  const supa = "https://abc.supabase.co"
+  it("rutas de la app y nuestro Supabase sí", () => {
+    expect(isOwnFileUrl("/api/files/casos/x.pdf", supa)).toBe(true)
+    expect(isOwnFileUrl("https://abc.supabase.co/storage/v1/object/sign/archivos-casos/x.pdf?token=t", supa)).toBe(true)
+  })
+  it("otros sitios no", () => {
+    expect(isOwnFileUrl("https://diario.com/nota.pdf", supa)).toBe(false)
+    expect(isOwnFileUrl("//diario.com/nota.pdf", supa)).toBe(false)
+    expect(isOwnFileUrl("https://abc.supabase.co.evil.com/x.pdf", supa)).toBe(false)
+    expect(isOwnFileUrl("", supa)).toBe(false)
+    expect(isOwnFileUrl("https://abc.supabase.co/x.pdf", undefined)).toBe(false)
   })
 })
