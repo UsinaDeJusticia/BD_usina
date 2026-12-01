@@ -61,3 +61,19 @@ export function openExternalUrl(raw: string | null | undefined): void {
   if (!url) return
   window.open(url, "_blank", "noopener,noreferrer")
 }
+
+/**
+ * ¿El archivo es de Usina (servido por la app o por nuestro Supabase)?
+ * Sólo esos se muestran embebidos (PDF, video, audio): la Content-Security-
+ * Policy no permite embeber otros sitios, y muchos tampoco se dejan.
+ */
+export function isOwnFileUrl(url: string | null | undefined, supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL): boolean {
+  if (!url) return false
+  if (url.startsWith("/") && !url.startsWith("//")) return true // ruta de la app, p. ej. /api/files/…
+  if (!supabaseUrl) return false
+  try {
+    return new URL(url).origin === new URL(supabaseUrl).origin
+  } catch {
+    return false
+  }
+}
