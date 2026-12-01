@@ -47,21 +47,8 @@ export function VictimForm({ data, onChange, showDates = false }: VictimFormProp
     <div className="space-y-6">
       {showDates && (
         <div>
-          <h3 className="text-lg font-semibold text-slate-900 font-heading mb-4">Fechas del Caso</h3>
+          <h3 className="text-lg font-semibold text-slate-900 font-heading mb-4">Fallecimiento</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="fechaHecho" className="text-sm font-medium text-slate-700">
-                Fecha del Hecho
-              </Label>
-              <Input
-                id="fechaHecho"
-                type="date"
-                value={data.fechaHecho || ""}
-                onChange={(e) => handleChange("fechaHecho", e.target.value)}
-                className="border-slate-300"
-              />
-            </div>
-
             <div className="space-y-2">
               <Label htmlFor="fechaFallecimiento" className="text-sm font-medium text-slate-700">
                 Fecha de Fallecimiento

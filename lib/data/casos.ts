@@ -46,7 +46,6 @@ interface SeguimientoMin {
  */
 const listSelect = (victimCols: string) => `
       id,
-      estado_general,
       estado,
       hecho_id,
       victima_id,
@@ -66,14 +65,14 @@ export async function fetchCasesList(
 ): Promise<CaseListItem[]> {
   let { data: casos, error } = await supabase
     .from("casos")
-    .select(listSelect("id, nombre_completo, foto_path"))
+    .select(listSelect("id, nombre_completo, foto_path, fecha_hecho"))
     .order("created_at", { ascending: false })
 
   // Base sin la columna de scripts/017: el listado sigue funcionando sin fotos.
   if (error && /foto_path/.test(error.message ?? "")) {
     ;({ data: casos, error } = await supabase
       .from("casos")
-      .select(listSelect("id, nombre_completo"))
+      .select(listSelect("id, nombre_completo, fecha_hecho"))
       .order("created_at", { ascending: false }))
   }
 
@@ -105,14 +104,18 @@ export async function fetchCasesList(
     const familyContactPhone =
       primerContacto?.telefono?.trim() || NOT_SPECIFIED
 
-    const status =
-      c.estado?.trim() || c.estado_general?.trim() || DEFAULT_STATUS
+    // El estado vive sólo en casos.estado (estado_general siempre decía
+    // "En investigación" y hechos.estado_caso quedaba desactualizado).
+    const status = c.estado?.trim() || DEFAULT_STATUS
+    // La fecha del hecho vive en el hecho. Respaldo: la que se cargaba en la
+    // víctima (fichas viejas, hasta corregir esos datos).
+    const fechaHecho = hecho.fecha_hecho || victima.fecha_hecho || null
 
     return {
       id: c.id,
       victimName: victima.nombre_completo || "Sin nombre",
-      incidentDate: hecho.fecha_hecho || new Date().toISOString(),
-      incidentYear: hecho.fecha_hecho ? String(hecho.fecha_hecho).slice(0, 4) : null,
+      incidentDate: fechaHecho || new Date().toISOString(),
+      incidentYear: fechaHecho ? String(fechaHecho).slice(0, 4) : null,
       municipio: hecho.municipio || NOT_SPECIFIED,
       provincia: hecho.provincia || NOT_SPECIFIED,
       status,

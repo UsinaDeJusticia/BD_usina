@@ -23,9 +23,23 @@ export function buildVictimRow(victim: any): TablesUpdate<"victimas"> {
     notas_adicionales: victim.notasAdicionales || null,
     provincia_residencia: victim.provinciaResidencia || null,
     municipio_residencia: victim.municipioResidencia || null,
-    fecha_hecho: victim.fechaHecho || null,
+    // La fecha del hecho ya no se guarda en la víctima: vive en el hecho
+    // (buildIncidentUpdateRow). La de fallecimiento sí es de cada víctima.
     fecha_fallecimiento: victim.fechaFallecimiento || null,
   }
+}
+
+/**
+ * Fecha del hecho para precargar el formulario. Vive en el hecho; si el hecho
+ * no la tiene (fichas viejas, donde se cargaba en cada víctima), se usa la de
+ * las víctimas SÓLO si todas coinciden. Si hay fechas distintas no se elige
+ * ninguna: si no, al guardar cualquier otro cambio se fijaría una al azar como
+ * la fecha de todas las víctimas del hecho.
+ */
+export function initialIncidentDate(hechoDate: string | null | undefined, victimDates: Array<string | null | undefined>): string {
+  if (hechoDate) return hechoDate
+  const distintas = [...new Set(victimDates.filter((d): d is string => !!d))]
+  return distintas.length === 1 ? distintas[0] : ""
 }
 
 export function buildIncidentUpdateRow(incident: any): TablesUpdate<"hechos"> {
@@ -38,6 +52,7 @@ export function buildIncidentUpdateRow(incident: any): TablesUpdate<"hechos"> {
     resumen_hecho: incident.resumenHecho || null,
     tipo_crimen: incident.tipoCrimen || null,
     tipo_arma: incident.tipoArma || null,
+    fecha_hecho: incident.fechaHecho || null,
   }
 }
 

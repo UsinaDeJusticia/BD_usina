@@ -300,18 +300,15 @@ export async function saveCase({
       await saveResources(formData.resources, { hechoId, imputadoId: null, victimaId: null })
     } else {
       // CREATE MODE
-      // Step 1: HECHO (una sola vez, con las fechas de la primera víctima)
-      const firstVictim = formData.victims[0]
-
+      // Step 1: HECHO (una sola vez). La fecha del hecho viene de la pestaña
+      // Hecho; el estado vive sólo en casos.estado y la fecha de
+      // fallecimiento en cada víctima.
       const { data: incidentData, error: incidentError } = await supabase
         .from("hechos")
         .insert([
           {
             victima_id: null,
-            fecha_hecho: firstVictim.fechaHecho || null,
-            fecha_fallecimiento: firstVictim.fechaFallecimiento || null,
             ...buildIncidentUpdateRow(formData.incident),
-            estado_caso: formData.incident.estadoCaso || null,
           },
         ])
         .select()
