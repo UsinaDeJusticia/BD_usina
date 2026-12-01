@@ -57,9 +57,17 @@ TEST_DATABASE_URL=postgres://postgres:postgres@localhost:55432/postgres npm test
 
 ## Edge functions
 
-`supabase/functions/*` se publican con `.github/workflows/functions-deploy.yml`
-cuando cambian en `main`, con la misma aprobación del environment
-`db-production`. La configuración (`verify_jwt`) sale de `supabase/config.toml`.
+`.github/workflows/functions-deploy.yml` publica **sólo las funciones que
+cambiaron** en el merge a `main`, con la misma aprobación del environment
+`db-production`:
+
+1. **plan** lista en el resumen del run qué funciones se van a publicar.
+2. **deploy** espera la aprobación. Antes de publicar, compara el
+   `verify_jwt` de cada función que ya existe en producción con
+   `supabase/config.toml`; si no coinciden, no publica nada.
+
+Para publicar a mano una función que no cambió: *Actions → Edge functions a
+producción → Run workflow* y escribir su nombre (p. ej. `backup-drive`).
 Los secretos de las funciones siguen en Supabase → Edge Functions → Secrets.
 
 ## Lo que sigue siendo manual (a propósito)
