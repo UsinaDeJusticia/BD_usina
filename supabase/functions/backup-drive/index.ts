@@ -1,10 +1,12 @@
 // Backup nocturno cifrado a Google Drive.
 //
 // Disparada por pg_cron (ver docs/backups.md). En cada corrida:
-//  1. Exporta las tablas de la base a JSON, lo comprime y lo cifra con `age`
-//     → "base/usina-base-AAAA-MM-DDTHHMMZ.json.gz.age".
+//  1. Exporta las tablas de la base en una sola foto consistente (RPC
+//     backup_export) junto con el índice de archivos, lo comprime y lo cifra
+//     con `age` → "base/usina-base-AAAA-MM-DDTHHMMZ.json.gz.age".
 //  2. Copia, cifrados, los archivos del bucket `archivos-casos` que todavía no
-//     están en Drive → "archivos/<ruta>.age". Hasta 25 MB por noche (límites
+//     están en Drive → "archivos/<id>.age". El nombre es un id opaco: la ruta
+//     (que puede incluir nombres de personas) sólo está en el índice cifrado. Hasta 25 MB por noche (límites
 //     de la edge function); lo que falta sigue la noche siguiente. Lo que se
 //     borra del Storage queda en Drive.
 //  3. Borra copias viejas de la base: quedan las de los últimos 30 días y la
@@ -25,8 +27,7 @@ import {
   backupsToDelete,
   dbBackupName,
   filesToCopy,
-  orderKey,
-  storageBackupName,
+  indexStorage,
   type StorageObject,
 } from "./logic.ts"
 
@@ -66,19 +67,15 @@ async function encrypt(recipient: string, data: Uint8Array): Promise<Uint8Array>
 // deno-lint-ignore no-explicit-any
 type Supa = SupabaseClient<any, "public", "public", any, any>
 
+/** Todas las tablas en UNA consulta (una sola foto consistente): ver la migración 20261201000000. */
 async function exportTables(supabase: Supa) {
-  const tables: Record<string, unknown[]> = {}
+  const { data, error } = await supabase.rpc("backup_export")
+  if (error) throw new Error(`Exportando la base (backup_export): ${error.message}`)
+  const tables = data as Record<string, unknown[]>
   const counts: Record<string, number> = {}
   for (const table of BACKUP_TABLES) {
-    const rows: unknown[] = []
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await supabase.from(table).select("*").order(orderKey(table)).range(from, from + 999)
-      if (error) throw new Error(`Exportando ${table}: ${error.message}`)
-      rows.push(...(data ?? []))
-      if (!data || data.length < 1000) break
-    }
-    tables[table] = rows
-    counts[table] = rows.length
+    if (!Array.isArray(tables?.[table])) throw new Error(`backup_export no devolvió la tabla ${table}`)
+    counts[table] = tables[table].length
   }
   return { tables, counts }
 }
@@ -116,23 +113,27 @@ Deno.serve(async (req) => {
       auth: { persistSession: false },
     })
 
-    // 1. Base de datos
+    // Índice de archivos del Storage (id opaco → ruta). Va dentro del backup
+    // cifrado de la base: en Drive los archivos sólo tienen el id.
+    const objects = await indexStorage(await listStorage(supabase))
+
+    // 1. Base de datos (una sola foto) + índice de archivos
     const now = new Date()
     const { tables, counts } = await exportTables(supabase)
-    const payload = { formato: 1, creado: now.toISOString(), tablas: tables }
+    const payload = { formato: 2, creado: now.toISOString(), tablas: tables, archivos: objects }
     const plain = new TextEncoder().encode(JSON.stringify(payload))
     const sealed = await encrypt(recipient, await gzip(plain))
     const baseFolder = await drive.folder("base")
     const dbName = dbBackupName(now)
-    await drive.upload(baseFolder, dbName, sealed, { tipo: "base", formato: "1" })
+    await drive.upload(baseFolder, dbName, sealed, { tipo: "base", formato: "2" })
 
-    // 2. Archivos del Storage que faltan
+    // 2. Archivos del Storage que faltan. En Drive: "<id>.age", sin la ruta.
     const archivosFolder = await drive.folder("archivos")
     const inDrive = new Map<string, number>()
     for (const f of await drive.list(archivosFolder)) {
-      if (f.appProperties?.path) inDrive.set(f.appProperties.path, Number(f.appProperties.size ?? -1))
+      if (f.appProperties?.id) inDrive.set(f.appProperties.id, Number(f.appProperties.size ?? -1))
     }
-    const pending = filesToCopy(await listStorage(supabase), inDrive)
+    const pending = filesToCopy(objects, inDrive)
     let copied = 0
     let copiedBytes = 0
     const failed: string[] = []
@@ -141,12 +142,12 @@ Deno.serve(async (req) => {
       if (copied > 0 && copiedBytes + obj.size > MAX_FILE_BYTES_PER_RUN) break
       const { data, error } = await supabase.storage.from(BUCKET).download(obj.path)
       if (error || !data) {
-        failed.push(obj.path)
+        failed.push(obj.id)
         continue
       }
       const bytes = new Uint8Array(await data.arrayBuffer())
-      await drive.upload(archivosFolder, storageBackupName(obj.path), await encrypt(recipient, bytes), {
-        path: obj.path,
+      await drive.upload(archivosFolder, `${obj.id}.age`, await encrypt(recipient, bytes), {
+        id: obj.id,
         size: String(obj.size),
       })
       copied++

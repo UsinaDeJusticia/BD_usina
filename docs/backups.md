@@ -6,8 +6,12 @@ Google Drive **"Backups BD Usina"**.
 
 | Qué | Dónde (en la Unidad compartida) | Cuánto se guarda |
 |---|---|---|
-| Base de datos completa (víctimas, hechos, casos, imputados, instancias, fechas de juicio, seguimiento, recursos, whitelist, preferencias) | `base/usina-base-AAAA-MM-DDTHHMMZ.json.gz.age` | Las de los últimos 30 días + la primera de cada mes, para siempre |
-| Fotos y documentos del bucket `archivos-casos` | `archivos/<ruta con __>.age` | Todos. Se suben sólo los nuevos (hasta 25 MB por noche). Lo que se borra de la app **queda** en el backup |
+| Base de datos completa (víctimas, hechos, casos, imputados, instancias, fechas de juicio, seguimiento, recursos, whitelist, preferencias), en **una sola foto consistente**, más el índice de archivos | `base/usina-base-AAAA-MM-DDTHHMMZ.json.gz.age` | Las de los últimos 30 días + la primera de cada mes, para siempre |
+| Fotos y documentos del bucket `archivos-casos` | `archivos/<id>.age` | Todos. Se suben sólo los nuevos (hasta 25 MB por noche). Lo que se borra de la app **queda** en el backup |
+
+En Drive los archivos se llaman con un **id opaco** (`3a51b6….age`): ni el
+nombre ni la ruta, que pueden incluir nombres de personas, quedan a la vista.
+La relación id → ruta está en el índice, **dentro** del backup cifrado de la base.
 
 Las copias se cifran **antes de salir de Supabase** con `age`. Se abren sólo con
 la **clave privada**, que guarda Usina fuera de línea. Ni Google, ni Supabase,
@@ -49,7 +53,13 @@ Guarda la clave privada en ese archivo y muestra la **clave pública** (`age1…
 Guardar la privada fuera de línea y **borrar el archivo** de la computadora
 cuando esté resguardada.
 
-### 3. Supabase: secrets, función y programación
+### 3. Supabase: migración, secrets, función y programación
+
+La función usa `backup_export()` (migración `20261201000000_backup_export.sql`).
+Tiene que estar aplicada en producción antes de la primera corrida: se aplica
+sola al mergear, con la aprobación de *Migraciones a producción* en GitHub
+Actions. Si GitHub no tiene minutos de Actions, aplicarla a mano:
+`npx supabase db push --linked` (ver `docs/migraciones.md`).
 
 ```bash
 npx supabase secrets set --project-ref cvxlbhykhvefufikspsm \
@@ -107,13 +117,19 @@ probó no es un backup.
    node scripts/backup/abrir-backup.mjs clave-privada-backup-usina.txt usina-base-2026-12-01T0700Z.json.gz.age
    ```
    - Backup de la base → deja el `.json` y un `.restaurar.sql`.
-   - Archivo (`casos__…__foto.jpg.age`) → deja el archivo original.
+   - Archivo (`archivos/<id>.age`) → pasar también un backup de la base (tiene
+     el índice con la ruta original):
+     ```bash
+     node scripts/backup/abrir-backup.mjs clave-privada-backup-usina.txt 3a51b6….age usina-base-2026-12-01T0700Z.json.gz.age
+     ```
+     Deja el archivo en `restaurados/<ruta original>`. Para encontrar el id de
+     un archivo, abrir el backup de la base y buscar su ruta en `archivos`.
 3. **Base de datos**: nunca correr el `.sql` directo en producción. Restaurar en
    una base **nueva** (proyecto de Supabase aparte o `npm run db:start` local,
    que ya tiene el esquema), revisar, y desde ahí recuperar lo que falte.
    Para una ficha o una tabla borrada por error, copiar sólo esas filas.
 4. **Archivos**: volver a subirlos desde la app o al bucket con la misma ruta
-   (la ruta original es el nombre del archivo con `__` en lugar de `/`).
+   (la que quedó en `restaurados/`).
 
 ## Si hay que cambiar algo
 

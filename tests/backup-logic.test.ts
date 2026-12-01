@@ -4,7 +4,8 @@ import {
   dbBackupDay,
   dbBackupName,
   filesToCopy,
-  storageBackupName,
+  indexStorage,
+  storageBackupId,
 } from "../supabase/functions/backup-drive/logic"
 
 const name = (day: string) => `usina-base-${day}T0700Z.json.gz.age`
@@ -17,8 +18,13 @@ describe("backup: nombres", () => {
     expect(dbBackupDay("otra-cosa.txt")).toBeNull()
   })
 
-  it("archivos de Storage: sin barras, con .age", () => {
-    expect(storageBackupName("casos/abc/foto.jpg")).toBe("casos__abc__foto.jpg.age")
+  it("archivos de Storage: id opaco, estable y sin choques", async () => {
+    const id = await storageBackupId("casos/abc/Juan Pérez - denuncia.pdf")
+    expect(id).toMatch(/^[0-9a-f]{40}$/)
+    expect(id).not.toMatch(/juan|perez|denuncia|casos/i) // no revela la ruta
+    expect(await storageBackupId("casos/abc/Juan Pérez - denuncia.pdf")).toBe(id) // estable
+    // Antes "a/b__c.pdf" y "a__b/c.pdf" daban el mismo nombre.
+    expect(await storageBackupId("a/b__c.pdf")).not.toBe(await storageBackupId("a__b/c.pdf"))
   })
 })
 
@@ -49,15 +55,15 @@ describe("backup: retención", () => {
 })
 
 describe("backup: archivos a copiar", () => {
-  it("copia los que faltan o cambiaron de tamaño", () => {
-    const objects = [
+  it("copia los que faltan o cambiaron de tamaño", async () => {
+    const objects = await indexStorage([
       { path: "a.jpg", size: 10 },
       { path: "b.pdf", size: 20 },
       { path: "c.png", size: 30 },
-    ]
+    ])
     const inDrive = new Map([
-      ["a.jpg", 10],
-      ["b.pdf", 99],
+      [objects[0].id, 10],
+      [objects[1].id, 99],
     ])
     expect(filesToCopy(objects, inDrive).map((o) => o.path)).toEqual(["b.pdf", "c.png"])
   })

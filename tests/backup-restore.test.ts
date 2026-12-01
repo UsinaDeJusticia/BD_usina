@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import type { Client } from "pg"
 import { Encrypter } from "age-encryption"
 import { createMigratedDb } from "./helpers/migrated-db"
-import { BACKUP_TABLES, orderKey } from "../supabase/functions/backup-drive/logic"
+import { BACKUP_TABLES } from "../supabase/functions/backup-drive/logic"
 import { buildRestoreSql, newKeyPair, openDbBackup, RESTORE_ORDER } from "../scripts/backup/restore-lib.mjs"
 
 const ADMIN_URL = process.env.TEST_DATABASE_URL
@@ -29,13 +29,10 @@ insert into seguimiento(hecho_id, lista_contactos_familiares, tipo_acompanamient
 insert into recursos(hecho_id, tipo, titulo, url) values ('10000000-0000-0000-0000-000000000001', 'Nota', 'Sentencia', 'https://x.org/s.pdf');
 `
 
-/** Lo mismo que devuelve la API (PostgREST): filas como JSON. */
+/** Lo mismo que hace la edge function: una sola llamada a backup_export(). */
 async function exportar(db: Client) {
-  const tablas: Record<string, unknown[]> = {}
-  for (const t of BACKUP_TABLES) {
-    tablas[t] = (await db.query(`select coalesce(json_agg(x order by x.${orderKey(t)}), '[]') r from public.${t} x`)).rows[0].r
-  }
-  return { formato: 1, creado: new Date().toISOString(), tablas }
+  const tablas = (await db.query("select public.backup_export() r")).rows[0].r as Record<string, unknown[]>
+  return { formato: 2, creado: new Date().toISOString(), tablas, archivos: [] }
 }
 
 run("backup: exportar, cifrar, abrir y restaurar", () => {
@@ -52,6 +49,16 @@ run("backup: exportar, cifrar, abrir y restaurar", () => {
 
   it("el orden de restauración es el mismo que el de exportación", () => {
     expect(RESTORE_ORDER).toEqual([...BACKUP_TABLES])
+  })
+
+  it("backup_export devuelve todas las tablas y sólo lo puede usar service_role", async () => {
+    const tablas = (await origen.db.query("select public.backup_export() r")).rows[0].r
+    expect(Object.keys(tablas).sort()).toEqual([...BACKUP_TABLES].sort())
+    const r = await origen.db.query(`select
+      has_function_privilege('anon', 'public.backup_export()', 'execute') anon,
+      has_function_privilege('authenticated', 'public.backup_export()', 'execute') auth,
+      has_function_privilege('service_role', 'public.backup_export()', 'execute') service`)
+    expect(r.rows[0]).toEqual({ anon: false, auth: false, service: true })
   })
 
   it("restaura en una base nueva exactamente las mismas filas", async () => {

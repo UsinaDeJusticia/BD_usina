@@ -16,6 +16,13 @@ es: 3 secrets de edge functions, la función `backup-drive` y un job de
 del `.json` de Google ni ningún secret.
 
 1. Actualizá el repo: `git checkout main && git pull && npm ci`.
+   Verificá que la migración del backup esté aplicada en producción:
+   ```bash
+   npx supabase migration list --linked
+   ```
+   `20261201000000` tiene que aparecer en las dos columnas (Local y Remote).
+   Si falta en Remote, aplicala con `npx supabase db push --linked` (el
+   `--dry-run` primero: tiene que listar sólo esa migración) y avisame.
 
 2. **Claves de cifrado**, en esta computadora:
    ```bash
@@ -64,14 +71,14 @@ del `.json` de Google ni ningún secret.
 
 6. **Probar que la copia se abre**: descargá de la Unidad compartida
    "Backups BD Usina" el archivo `base/usina-base-….json.gz.age` y uno de
-   `archivos/`, y corré:
+   `archivos/` (se llaman con un id, p. ej. `3a51b6….age`), y corré:
    ```bash
    node scripts/backup/abrir-backup.mjs "<ruta-clave-privada>" "<archivo-base>.json.gz.age"
-   node scripts/backup/abrir-backup.mjs "<ruta-clave-privada>" "<archivo>.age"
+   node scripts/backup/abrir-backup.mjs "<ruta-clave-privada>" "<id>.age" "<archivo-base>.json.gz.age"
    ```
-   Reportá sólo los conteos que imprime y si el archivo se abrió (no
-   muestres datos de personas). Después **borrá** los archivos descifrados
-   (`.json`, `.restaurar.sql` y el archivo restaurado).
+   Reportá sólo los conteos que imprime y si el archivo se restauró en
+   `restaurados/` (no muestres nombres, rutas ni datos de personas). Después
+   **borrá** todo lo descifrado (`.json`, `.restaurar.sql` y `restaurados/`).
 
 7. **Programar la corrida nocturna** (SQL Editor):
    ```sql

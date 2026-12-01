@@ -1,7 +1,7 @@
 // Lógica pura del backup (sin Deno ni red): nombres de archivo, qué copias
 // conservar y qué archivos faltan copiar. La prueban tests/backup-logic.test.ts.
 
-/** Tablas que se exportan, en orden de restauración (padres antes que hijos). */
+/** Tablas que exporta `backup_export()`, en orden de restauración (padres antes que hijos). */
 export const BACKUP_TABLES = [
   "allowed_users",
   "victimas",
@@ -14,13 +14,6 @@ export const BACKUP_TABLES = [
   "recursos",
   "notificacion_preferencias",
 ] as const
-
-/** Clave por la que se ordena cada tabla al exportar (no todas tienen `id`). */
-export function orderKey(table: string): string {
-  if (table === "allowed_users") return "email"
-  if (table === "notificacion_preferencias") return "user_email"
-  return "id"
-}
 
 export const DB_PREFIX = "usina-base-"
 export const DB_SUFFIX = ".json.gz.age"
@@ -70,9 +63,17 @@ export function backupsToDelete(names: string[], now: Date, keepDays = 30): stri
     .map((x) => x.name)
 }
 
-/** Nombre en Drive del archivo de Storage `path` ("casos/a/b.pdf" → "casos__a__b.pdf.age"). */
-export function storageBackupName(path: string): string {
-  return path.replace(/\//g, "__") + ".age"
+/**
+ * Identificador opaco de un archivo del Storage en Drive: no revela la ruta
+ * (que puede incluir nombres de personas). El índice id → ruta viaja dentro
+ * del backup de la base, cifrado. También evita choques: dos rutas distintas
+ * nunca dan el mismo nombre.
+ */
+export async function storageBackupId(path: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`usina-backup:${path}`))
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 40)
 }
 
 export interface StorageObject {
@@ -80,10 +81,20 @@ export interface StorageObject {
   size: number
 }
 
+export interface IndexedObject extends StorageObject {
+  /** Nombre del archivo en Drive, sin la extensión ".age". */
+  id: string
+}
+
+/** Agrega a cada archivo su identificador opaco. */
+export async function indexStorage(objects: StorageObject[]): Promise<IndexedObject[]> {
+  return Promise.all(objects.map(async (o) => ({ ...o, id: await storageBackupId(o.path) })))
+}
+
 /**
- * Archivos de Storage que todavía no están en Drive (o cambiaron de tamaño).
- * `inDrive` mapea path → tamaño guardado en el backup.
+ * Archivos que todavía no están en Drive (o cambiaron de tamaño).
+ * `inDrive` mapea id → tamaño guardado en el backup.
  */
-export function filesToCopy(objects: StorageObject[], inDrive: Map<string, number>): StorageObject[] {
-  return objects.filter((o) => inDrive.get(o.path) !== o.size)
+export function filesToCopy(objects: IndexedObject[], inDrive: Map<string, number>): IndexedObject[] {
+  return objects.filter((o) => inDrive.get(o.id) !== o.size)
 }
