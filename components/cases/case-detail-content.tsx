@@ -76,6 +76,7 @@ interface Victima {
 
 interface Hecho {
   id: string
+  victima_id?: string | null
   fecha_hecho: string | null
   fecha_fallecimiento: string | null
   municipio: string | null
@@ -620,14 +621,22 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
     )
   }
 
-  const { victima, hecho, imputados, seguimiento, recursos, hermanos_hecho, estado_general, estado } = caseData
+  const { victima, hecho, imputados, seguimiento, recursos, hermanos_hecho } = caseData
+  // El estado vive sólo en casos.estado (mismo valor por defecto que el listado).
+  const estado = caseData.estado?.trim() || "En investigación"
 
   const victimName = victima.nombre_completo || "Víctima sin nombre"
+  // Una sola fuente por dato: la fecha del hecho vive en el hecho y la de
+  // fallecimiento en cada víctima. Respaldo: el otro lugar, donde las fichas
+  // viejas la tenían cargada (hasta corregir esos datos).
+  const fechaHecho = hecho?.fecha_hecho || victima.fecha_hecho || null
+  const fechaFallecimiento =
+    victima.fecha_fallecimiento || (hecho && hecho.victima_id === victima.id ? hecho.fecha_fallecimiento : null) || null
   const victimPhotoUrl = victima.foto_path ? photoUrls[victima.foto_path] : null
   const heroFacts = [
     victima.edad ? `${victima.edad} años` : null,
     [hecho?.municipio, hecho?.provincia].filter(Boolean).join(", ") || null,
-    hecho?.fecha_hecho ? formatDateUTC(hecho.fecha_hecho) : null,
+    fechaHecho ? formatDateUTC(fechaHecho) : null,
   ]
     .filter(Boolean)
     .join(" · ")
@@ -699,9 +708,9 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
         <div className="relative -mt-16 flex flex-col gap-3 px-1 pb-2 sm:-ml-16 sm:mt-0 sm:pb-9">
           <h1 className="m-0 font-heading text-3xl font-bold leading-tight text-slate-900 sm:text-[40px]">{victimName}</h1>
           <div className="flex flex-wrap items-center gap-2">
-            {(estado || estado_general) && (
-              <span className={`rounded-full px-2.5 py-0.5 text-[13px] ${getStatusColor(estado || estado_general || "")}`}>
-                {estado || estado_general}
+            {estado && (
+              <span className={`rounded-full px-2.5 py-0.5 text-[13px] ${getStatusColor(estado)}`}>
+                {estado}
               </span>
             )}
             {hecho?.tipo_crimen && (
@@ -774,6 +783,12 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
                   <p className="text-slate-900">{formatDateUTC(victima.fecha_nacimiento)}</p>
                 </div>
               )}
+              {fechaFallecimiento && (
+                <div>
+                  <label className="text-sm font-medium text-slate-500">Fecha de Fallecimiento</label>
+                  <p className="text-slate-900">{formatDateUTC(fechaFallecimiento)}</p>
+                </div>
+              )}
               {victima.nacionalidad && (
                 <div>
                   <label className="text-sm font-medium text-slate-500">Nacionalidad</label>
@@ -823,21 +838,12 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {hecho.fecha_hecho && (
+                {fechaHecho && (
                   <div>
                     <label className="text-sm font-medium text-slate-500">Fecha del Hecho</label>
                     <p className="text-slate-900 flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-slate-400" />
-                      {formatDateUTC(hecho.fecha_hecho)}
-                    </p>
-                  </div>
-                )}
-                {hecho.fecha_fallecimiento && (
-                  <div>
-                    <label className="text-sm font-medium text-slate-500">Fecha de Fallecimiento</label>
-                    <p className="text-slate-900 flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-slate-400" />
-                      {formatDateUTC(hecho.fecha_fallecimiento)}
+                      {formatDateUTC(fechaHecho)}
                     </p>
                   </div>
                 )}

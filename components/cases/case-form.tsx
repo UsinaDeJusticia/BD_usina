@@ -64,6 +64,7 @@ export function CaseForm({ mode, caseId }: CaseFormProps) {
       tipoCrimen: "",
       tipoArma: "",
       estadoCaso: "En investigación",
+      fechaHecho: "",
     },
     accused: [] as any[],
     followUp: {
@@ -386,6 +387,9 @@ export function CaseForm({ mode, caseId }: CaseFormProps) {
           tipoCrimen: hechoData?.tipo_crimen || "",
           tipoArma: hechoData?.tipo_arma || "",
           estadoCaso: casoData?.estado || "En investigación",
+          // La fecha vive en el hecho; respaldo: la que se cargaba en la
+          // víctima (fichas viejas). Al guardar queda en el hecho.
+          fechaHecho: hechoData?.fecha_hecho || allVictims.find((v: any) => v.fechaHecho)?.fechaHecho || "",
         },
         accused: imputadosWithResources,
         followUp: {
@@ -683,7 +687,6 @@ export function CaseForm({ mode, caseId }: CaseFormProps) {
                 <IncidentForm
                   data={formData.incident}
                   onChange={(data) => setFormData((prev) => ({ ...prev, incident: data }))}
-                  hideDates={true}
                 />
               </div>
             </TabsContent>

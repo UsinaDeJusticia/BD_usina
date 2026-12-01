@@ -23,7 +23,8 @@ export function buildVictimRow(victim: any): TablesUpdate<"victimas"> {
     notas_adicionales: victim.notasAdicionales || null,
     provincia_residencia: victim.provinciaResidencia || null,
     municipio_residencia: victim.municipioResidencia || null,
-    fecha_hecho: victim.fechaHecho || null,
+    // La fecha del hecho ya no se guarda en la víctima: vive en el hecho
+    // (buildIncidentUpdateRow). La de fallecimiento sí es de cada víctima.
     fecha_fallecimiento: victim.fechaFallecimiento || null,
   }
 }
@@ -38,6 +39,7 @@ export function buildIncidentUpdateRow(incident: any): TablesUpdate<"hechos"> {
     resumen_hecho: incident.resumenHecho || null,
     tipo_crimen: incident.tipoCrimen || null,
     tipo_arma: incident.tipoArma || null,
+    fecha_hecho: incident.fechaHecho || null,
   }
 }
 

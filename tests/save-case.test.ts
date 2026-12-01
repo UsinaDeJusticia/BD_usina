@@ -184,6 +184,41 @@ run("saveCase (Postgres real)", () => {
         resourcesToDelete,
       })
 
+    it("una sola fuente por dato: fecha del hecho en el hecho, fallecimiento en cada víctima, estado en casos", async () => {
+      // Alta: la fecha del hecho viene de la pestaña Hecho.
+      await create({ ...fullForm(), incident: { ...fullForm().incident, fechaHecho: "2024-07-09" } })
+      expect((await db.query("select fecha_hecho::text f, fecha_fallecimiento, estado_caso from hechos")).rows).toEqual([
+        { f: "2024-07-09", fecha_fallecimiento: null, estado_caso: null },
+      ])
+      // La víctima ya no guarda la fecha del hecho; sí la de fallecimiento.
+      const vs = (await db.query("select fecha_hecho, fecha_fallecimiento::text ff from victimas")).rows
+      expect(vs).toEqual([
+        { fecha_hecho: null, ff: "2023-01-03" },
+        { fecha_hecho: null, ff: "2023-01-03" },
+      ])
+
+      // Edición: cambiar la fecha en la pestaña Hecho actualiza el hecho (antes
+      // se guardaba en la víctima y la ficha seguía mostrando la vieja).
+      const caso = (await db.query("select * from casos order by created_at limit 1")).rows[0]
+      const v = (await db.query("select * from victimas order by nombre_completo")).rows
+      await saveCase({
+        supabase: fake.client,
+        mode: "edit",
+        caseId: caso.id,
+        formData: {
+          victims: v.map((row: any) => victim({ id: row.id, nombreCompleto: row.nombre_completo })),
+          incident: { provincia: "Córdoba", estadoCaso: "Sentencia", fechaHecho: "2024-08-01" },
+          accused: [],
+          followUp: null,
+          resources: [],
+        },
+        realIds: { victimaId: caso.victima_id, hechoId: caso.hecho_id, casoId: caso.id },
+        resourcesToDelete: [],
+      })
+      expect((await db.query("select fecha_hecho::text f, estado_caso from hechos")).rows).toEqual([{ f: "2024-08-01", estado_caso: null }])
+      expect((await db.query("select distinct estado from casos")).rows).toEqual([{ estado: "Sentencia" }])
+    })
+
     it("actualiza hecho, imputado, instancias, fechas, seguimiento y recursos", async () => {
       const s = await seedAndLoad()
       const { warnings } = await edit(s, editForm(s))

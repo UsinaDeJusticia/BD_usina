@@ -19,7 +19,6 @@ interface IncidentFormProps {
     tipoArma?: string
     estadoCaso?: string
     fechaHecho?: string
-    fechaFallecimiento?: string
   }
   onChange: (data: any) => void
   hideDates?: boolean
@@ -146,7 +145,7 @@ export function IncidentForm({ data, onChange, hideDates = false }: IncidentForm
       {/* Fechas */}
       {!hideDates && (
         <div>
-          <h3 className="text-lg font-semibold text-slate-900 font-heading mb-4">Fechas</h3>
+          <h3 className="text-lg font-semibold text-slate-900 font-heading mb-4">Fecha</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="incidentDate" className="text-sm font-medium text-slate-700">
@@ -160,20 +159,10 @@ export function IncidentForm({ data, onChange, hideDates = false }: IncidentForm
                 className="border-slate-300"
               />
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="deathDate" className="text-sm font-medium text-slate-700">
-                Fecha de Fallecimiento
-              </Label>
-              <Input
-                id="deathDate"
-                type="date"
-                value={data.fechaFallecimiento || ""}
-                onChange={(e) => handleChange("fechaFallecimiento", e.target.value)}
-                className="border-slate-300"
-              />
-            </div>
           </div>
+          <p className="mt-2 text-xs text-slate-500">
+            Es una sola para todas las víctimas del hecho. La fecha de fallecimiento se carga en cada víctima.
+          </p>
         </div>
       )}
 
