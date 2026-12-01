@@ -14,9 +14,10 @@ export function migrationFiles(): string[] {
 /**
  * Crea una base nueva `name` en el servidor de `adminUrl`, le aplica la capa
  * que simula Supabase y TODAS las migraciones reales, y devuelve un cliente
- * conectado a ella. Llamar a `drop()` al terminar.
+ * conectado a ella. Llamar a `drop()` al terminar. `skip` deja afuera
+ * migraciones (para probar una sobre datos cargados antes de aplicarla).
  */
-export async function createMigratedDb(adminUrl: string, name: string) {
+export async function createMigratedDb(adminUrl: string, name: string, opts: { skip?: string[] } = {}) {
   const admin = new Client({ connectionString: adminUrl })
   await admin.connect()
   await admin.query(`drop database if exists ${name}`)
@@ -28,6 +29,7 @@ export async function createMigratedDb(adminUrl: string, name: string) {
   await db.connect()
   await db.query(readFileSync(SHIM, "utf8"))
   for (const file of migrationFiles()) {
+    if (opts.skip?.includes(file)) continue
     try {
       await db.query(readFileSync(new URL(file, MIGRATIONS_DIR), "utf8"))
     } catch (e) {
