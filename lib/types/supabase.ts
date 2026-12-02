@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"casos": {
                   Row: {
-                    "created_at": string | null,"estado": string | null,"estado_general": string | null,"hecho_id": string | null,"id": string,"numero_involucrados": number | null,"updated_at": string | null,"victima_id": string | null
+                    "created_at": string | null,"estado": string | null,"estado_general": string | null,"hecho_id": string,"id": string,"numero_involucrados": number | null,"updated_at": string | null,"victima_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string | null,"estado"?: string | null,"estado_general"?: string | null,"hecho_id"?: string | null,"id"?: string,"numero_involucrados"?: number | null,"updated_at"?: string | null,"victima_id"?: string | null
+                    "created_at"?: string | null,"estado"?: string | null,"estado_general"?: string | null,"hecho_id": string,"id"?: string,"numero_involucrados"?: number | null,"updated_at"?: string | null,"victima_id": string
                   }
                   Update: {
-                    "created_at"?: string | null,"estado"?: string | null,"estado_general"?: string | null,"hecho_id"?: string | null,"id"?: string,"numero_involucrados"?: number | null,"updated_at"?: string | null,"victima_id"?: string | null
+                    "created_at"?: string | null,"estado"?: string | null,"estado_general"?: string | null,"hecho_id"?: string,"id"?: string,"numero_involucrados"?: number | null,"updated_at"?: string | null,"victima_id"?: string
                   }
                   Relationships: [
                     {
@@ -58,7 +58,7 @@ isOneToOne: false
     },{
       foreignKeyName: "casos_victima_id_fkey"
       columns: ["victima_id"]
-isOneToOne: false
+isOneToOne: true
       referencedRelation: "victimas"
       referencedColumns: ["id"]
     }
@@ -232,7 +232,7 @@ isOneToOne: false
                     {
       foreignKeyName: "seguimiento_hecho_id_fkey"
       columns: ["hecho_id"]
-isOneToOne: false
+isOneToOne: true
       referencedRelation: "hechos"
       referencedColumns: ["id"]
     }

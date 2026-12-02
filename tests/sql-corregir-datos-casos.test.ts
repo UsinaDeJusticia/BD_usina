@@ -74,7 +74,8 @@ const count = async () => Number((await one("select count(*) from admin_backup.c
 
 run("migración corregir_datos_casos", () => {
   beforeAll(async () => {
-    ;({ db, drop } = await createMigratedDb(ADMIN_URL!, DB_NAME, { skip: [FILE] }))
+    // Como en producción: se aplica antes de las reglas de la etapa 4.
+    ;({ db, drop } = await createMigratedDb(ADMIN_URL!, DB_NAME, { skip: [FILE, "20261202000000_reglas_modelo_casos.sql"] }))
     await db.query(SEED)
     await db.query(SQL)
   }, 60_000)
