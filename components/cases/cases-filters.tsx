@@ -20,9 +20,11 @@ interface CasesFiltersProps {
     assignedMember: string
     searchTerm: string
   }) => void
+  /** En el inicio ya hay un botón "Nuevo caso" arriba: no repetirlo. */
+  showNewCaseButton?: boolean
 }
 
-export function CasesFilters({ onFiltersChange }: CasesFiltersProps) {
+export function CasesFilters({ onFiltersChange, showNewCaseButton = true }: CasesFiltersProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [filters, setFilters] = useState({
     dateFrom: "",
@@ -135,12 +137,14 @@ export function CasesFilters({ onFiltersChange }: CasesFiltersProps) {
           </CollapsibleTrigger>
         </Collapsible>
 
-        <Link href="/casos/nuevo">
-          <Button className="bg-slate-800 hover:bg-slate-700 text-white flex items-center gap-2">
-            <Plus className="w-4 h-4" />
-            Añadir Nuevo Caso
-          </Button>
-        </Link>
+        {showNewCaseButton && (
+          <Link href="/casos/nuevo">
+            <Button className="bg-slate-800 hover:bg-slate-700 text-white flex items-center gap-2">
+              <Plus className="w-4 h-4" />
+              Añadir Nuevo Caso
+            </Button>
+          </Link>
+        )}
       </div>
 
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
