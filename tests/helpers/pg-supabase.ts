@@ -6,7 +6,10 @@
 //   from(t).delete().eq()/in()
 //   storage.from(b).remove(paths)
 // Permite inyectar fallas por tabla/operación para probar rollbacks.
-import type { Client } from "pg"
+import { types, type Client } from "pg"
+
+// Como PostgREST: las columnas date llegan como texto "AAAA-MM-DD", no Date.
+types.setTypeParser(1082, (v: string) => v)
 
 type Op = "select" | "insert" | "update" | "delete"
 type Filter = { col: string; kind: "eq" | "in" | "is"; value: unknown }
