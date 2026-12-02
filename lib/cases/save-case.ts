@@ -169,6 +169,8 @@ export async function saveCase({
 
           await saveResources(victim.resources, { hechoId, victimaId: victim.id })
         } else {
+          // Todo caso necesita un hecho (la base lo exige): no crear la víctima sin él.
+          if (!hechoId) throw new Error("El caso no tiene un hecho asociado; no se pudo agregar la víctima.")
           const { data: newVictimData, error: victimInsertError } = await supabase
             .from("victimas")
             .insert([buildVictimRow(victim)])

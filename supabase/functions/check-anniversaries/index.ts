@@ -62,7 +62,8 @@ interface Victima {
   nombre_completo: string;
   fecha_nacimiento: string | null;
   fecha_fallecimiento: string | null;
-  casos: { id: string }[] | null;
+  // Lista; sería objeto si "una víctima, un caso" pasara a ser constraint unique.
+  casos: { id: string }[] | { id: string } | null;
 }
 
 interface Anniversary {
@@ -218,7 +219,7 @@ Deno.serve(async (req) => {
         if (d !== targetDay || m !== targetMonth) return;
         anniversaries.push({
           victimaId: victima.id,
-          casoId: victima.casos?.[0]?.id ?? null,
+          casoId: (Array.isArray(victima.casos) ? victima.casos[0]?.id : victima.casos?.id) ?? null,
           nombre: victima.nombre_completo || "Sin nombre",
           tipo,
           años: targetYear - y,

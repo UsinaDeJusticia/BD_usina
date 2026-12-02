@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"casos": {
                   Row: {
-                    "created_at": string | null,"estado": string | null,"estado_general": string | null,"hecho_id": string | null,"id": string,"numero_involucrados": number | null,"updated_at": string | null,"victima_id": string | null
+                    "created_at": string | null,"estado": string | null,"estado_general": string | null,"hecho_id": string,"id": string,"numero_involucrados": number | null,"updated_at": string | null,"victima_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string | null,"estado"?: string | null,"estado_general"?: string | null,"hecho_id"?: string | null,"id"?: string,"numero_involucrados"?: number | null,"updated_at"?: string | null,"victima_id"?: string | null
+                    "created_at"?: string | null,"estado"?: string | null,"estado_general"?: string | null,"hecho_id": string,"id"?: string,"numero_involucrados"?: number | null,"updated_at"?: string | null,"victima_id": string
                   }
                   Update: {
-                    "created_at"?: string | null,"estado"?: string | null,"estado_general"?: string | null,"hecho_id"?: string | null,"id"?: string,"numero_involucrados"?: number | null,"updated_at"?: string | null,"victima_id"?: string | null
+                    "created_at"?: string | null,"estado"?: string | null,"estado_general"?: string | null,"hecho_id"?: string,"id"?: string,"numero_involucrados"?: number | null,"updated_at"?: string | null,"victima_id"?: string
                   }
                   Relationships: [
                     {

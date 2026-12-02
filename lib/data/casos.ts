@@ -92,7 +92,14 @@ export async function fetchCasesList(
 
     // El componente original tomaba el seguimiento más viejo
     // (`order created_at asc limit 1`). Lo replicamos en memoria.
-    const seguimientos: SeguimientoMin[] = hecho.seguimiento ?? []
+    // PostgREST lo devuelve como lista. Si algún día la regla "un seguimiento
+    // por hecho" pasa a ser una constraint unique, llegaría como objeto: se
+    // aceptan las dos formas.
+    const seguimientos: SeguimientoMin[] = Array.isArray(hecho.seguimiento)
+      ? hecho.seguimiento
+      : hecho.seguimiento
+        ? [hecho.seguimiento]
+        : []
     const seguimientoMasViejo = seguimientos
       .slice()
       .sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""))[0]

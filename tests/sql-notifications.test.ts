@@ -58,7 +58,8 @@ run("notificaciones", () => {
     await db.query(STUBS)
     await db.query(`insert into allowed_users(email) values ('${ANA}'), ('${BETO}'), ('${CARLA}')`)
     await db.query(`insert into victimas(id, nombre_completo) values ('a0000000-0000-0000-0000-00000000000a', 'Víctima Uno')`)
-    await db.query(`insert into casos(id, victima_id) values ('${CASO}', 'a0000000-0000-0000-0000-00000000000a')`)
+    await db.query(`insert into hechos(id) values ('10000000-0000-0000-0000-000000000001')`)
+    await db.query(`insert into casos(id, victima_id, hecho_id) values ('${CASO}', 'a0000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000001')`)
   })
 
   afterAll(async () => {
