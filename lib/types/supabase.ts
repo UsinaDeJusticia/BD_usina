@@ -58,7 +58,7 @@ isOneToOne: false
     },{
       foreignKeyName: "casos_victima_id_fkey"
       columns: ["victima_id"]
-isOneToOne: true
+isOneToOne: false
       referencedRelation: "victimas"
       referencedColumns: ["id"]
     }
@@ -232,7 +232,7 @@ isOneToOne: false
                     {
       foreignKeyName: "seguimiento_hecho_id_fkey"
       columns: ["hecho_id"]
-isOneToOne: true
+isOneToOne: false
       referencedRelation: "hechos"
       referencedColumns: ["id"]
     }

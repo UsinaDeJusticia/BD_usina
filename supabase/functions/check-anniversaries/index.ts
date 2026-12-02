@@ -62,7 +62,7 @@ interface Victima {
   nombre_completo: string;
   fecha_nacimiento: string | null;
   fecha_fallecimiento: string | null;
-  // Lista antes de la regla "una víctima, un caso" (12/2026); objeto después.
+  // Lista; sería objeto si "una víctima, un caso" pasara a ser constraint unique.
   casos: { id: string }[] | { id: string } | null;
 }
 

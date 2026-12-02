@@ -32,11 +32,18 @@ end $$;
 alter table public.casos alter column victima_id set not null;
 alter table public.casos alter column hecho_id set not null;
 
+-- Índices únicos y no "constraint unique" a propósito: con una constraint,
+-- PostgREST pasa a tratar la relación como uno a uno y devuelve los
+-- embebidos casos(...) desde victimas y seguimiento(...) desde hechos como
+-- objeto en vez de lista, lo que rompería el código ya desplegado si la
+-- migración llega antes que el nuevo deploy. El índice único hace cumplir
+-- la regla igual y no cambia lo que devuelve la API.
+
 -- Una víctima, un caso. (También cubre "la misma víctima dos veces en el mismo hecho".)
-alter table public.casos add constraint casos_victima_id_key unique (victima_id);
+create unique index casos_victima_id_key on public.casos (victima_id);
 
 -- Un seguimiento por hecho.
-alter table public.seguimiento add constraint seguimiento_hecho_id_key unique (hecho_id);
+create unique index seguimiento_hecho_id_key on public.seguimiento (hecho_id);
 
 -- Los índices únicos de arriba reemplazan a estos (mismas columnas).
 drop index if exists public.idx_casos_victima_id;
