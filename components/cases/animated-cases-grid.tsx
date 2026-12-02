@@ -176,8 +176,9 @@ export function AnimatedCasesGrid() {
   }
 
   return (
-    <div className="py-4">
-      <div className="mb-4 flex items-baseline justify-between gap-4">
+    <div className="pt-1 pb-4 md:py-4">
+      {/* En el celular se omite: ocupa lugar y "Ver todos" ya está abajo. */}
+      <div className="mb-4 hidden md:flex items-baseline justify-between gap-4">
         <h2 className="font-heading text-xl font-bold text-slate-900 sm:text-2xl">Casos recientes</h2>
         <Link
           href="/casos"
