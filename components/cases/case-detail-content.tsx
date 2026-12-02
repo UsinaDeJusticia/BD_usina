@@ -53,6 +53,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { safeExternalUrl } from "@/lib/url"
 import { useQueryClient } from "@tanstack/react-query"
 import { queryKeys } from "@/lib/queries/keys"
+import { loadCase } from "@/lib/cases/load-case"
 
 interface CaseDetailContentProps {
   caseId: string
@@ -371,132 +372,48 @@ export function CaseDetailContent({ caseId }: CaseDetailContentProps) {
       setError(null)
 
       // La página ya resolvió el id (lib/cases/resolve-case-id.ts): siempre
-      // es el id de un caso. Los links viejos por víctima o hecho redirigen.
-      const { data: casosArray } = await supabase
-        .from("casos")
-        .select("id, victima_id, hecho_id, estado_general, estado")
-        .eq("id", caseId)
-
-      if (casosArray && casosArray.length > 0) {
-        await loadCaseWithData(casosArray[0])
+      // es el id de un caso. Mismo cargador que el formulario de edición.
+      const loaded = await loadCase(supabase, caseId)
+      if (!loaded) {
+        setError("Caso no encontrado")
         return
       }
+      const { caso, victima, hecho, imputados, seguimiento } = loaded
 
-      setError("Caso no encontrado")
+      // Archivos que muestra la ficha: los del hecho, los de esta víctima y
+      // los de los imputados (no los de las otras víctimas del hecho).
+      const imputadoIds = new Set(imputados.map((i) => i.id))
+      const recursos = loaded.recursos.filter(
+        (r) =>
+          (hecho && r.hecho_id === hecho.id) ||
+          r.victima_id === victima.id ||
+          (r.imputado_id && imputadoIds.has(r.imputado_id)),
+      )
+
+      setCaseData({
+        caso_id: caso.id,
+        victima: victima as any,
+        hecho: hecho as any,
+        imputados: imputados as any,
+        seguimiento: seguimiento as any,
+        recursos: recursos as any,
+        hermanos_hecho: loaded.victimasDelHecho
+          .filter((v) => v.victima.id !== victima.id)
+          .map((v) => ({
+            caso_id: v.casoId,
+            victima_id: v.victima.id,
+            victima_nombre: v.victima.nombre_completo || "Sin nombre",
+            victima_foto_path: v.victima.foto_path ?? null,
+          })),
+        estado_general: caso.estado_general,
+        estado: caso.estado,
+      })
     } catch (err: any) {
       console.error("Error fetching case data:", err.message)
       setError(err.message)
     } finally {
       setIsLoading(false)
     }
-  }
-
-  const loadCaseWithData = async (casoData: any) => {
-    const { data: victimasArray } = await supabase.from("victimas").select("*").eq("id", casoData.victima_id)
-
-    if (!victimasArray || victimasArray.length === 0) {
-      setError("Víctima no encontrada")
-      return
-    }
-    const victimaData = victimasArray[0]
-
-    let hechoData = null
-    if (casoData.hecho_id) {
-      const { data: hechosArray } = await supabase.from("hechos").select("*").eq("id", casoData.hecho_id)
-      hechoData = hechosArray?.[0] || null
-    }
-
-    await loadFullCaseData(casoData.id, victimaData, hechoData, casoData.estado_general, casoData.estado)
-  }
-
-  const loadFullCaseData = async (
-    casoId: string,
-    victimaData: any,
-    hechoData: any,
-    estadoGeneral: string | null,
-    estado: string | null = null,
-  ) => {
-    // Stage 1: queries independientes en paralelo.
-    // - imputados con instancias_judiciales embebidas (elimina el N+1 anterior)
-    // - seguimiento del hecho
-    // - hermanos de hecho (otras víctimas del mismo hecho)
-    const hechoId: string | undefined = hechoData?.id
-    const victimaId: string | undefined = victimaData?.id
-
-    const [imputadosResult, seguimientoResult, hermanosResult] =
-      await Promise.all([
-        hechoId
-          ? supabase
-              .from("imputados")
-              .select("*, instancias_judiciales(*)")
-              .eq("hecho_id", hechoId)
-          : Promise.resolve({ data: [] as any[] }),
-        hechoId
-          ? supabase.from("seguimiento").select("*").eq("hecho_id", hechoId)
-          : Promise.resolve({ data: [] as any[] }),
-        hechoId && victimaId
-          ? supabase
-              .from("casos")
-              // victimas(*) y no una lista de columnas: funciona con o sin la
-              // columna foto_path (scripts/017).
-              .select("id, victima_id, victimas(*)")
-              .eq("hecho_id", hechoId)
-              .neq("victima_id", victimaId)
-          : Promise.resolve({ data: [] as any[] }),
-      ])
-
-    const imputadosData: Imputado[] = (imputadosResult.data || []).map(
-      (imp: any) => ({
-        ...imp,
-        instancias_judiciales: imp.instancias_judiciales || [],
-      }),
-    )
-
-    const seguimientoData: Seguimiento | null =
-      (seguimientoResult.data || [])[0] || null
-
-    const hermanosHecho: HermanoHecho[] = (hermanosResult.data || []).map(
-      (c: any) => ({
-        caso_id: c.id,
-        victima_id: c.victima_id,
-        victima_nombre: c.victimas?.nombre_completo || "Sin nombre",
-        victima_foto_path: c.victimas?.foto_path ?? null,
-      }),
-    )
-
-    // Stage 2: un único fetch de recursos para hecho + víctima + imputados.
-    // Antes eran 2 + N queries (una por imputado); ahora es 1 sola con `.or()`.
-    const imputadoIds = imputadosData.map((i) => i.id)
-    const recursosFilters: string[] = []
-    if (hechoId) recursosFilters.push(`hecho_id.eq.${hechoId}`)
-    if (victimaId) recursosFilters.push(`victima_id.eq.${victimaId}`)
-    if (imputadoIds.length) {
-      recursosFilters.push(`imputado_id.in.(${imputadoIds.join(",")})`)
-    }
-
-    let recursosData: Recurso[] = []
-    if (recursosFilters.length) {
-      const { data: recursos } = await supabase
-        .from("recursos")
-        .select("*")
-        .or(recursosFilters.join(","))
-      recursosData = recursos || []
-    }
-
-    // Dedup por id (un recurso puede matchear más de un filtro).
-    const uniqueRecursos = Array.from(new Map(recursosData.map((r) => [r.id, r])).values())
-
-    setCaseData({
-      caso_id: casoId,
-      victima: victimaData || {},
-      hecho: hechoData,
-      imputados: imputadosData,
-      seguimiento: seguimientoData,
-      recursos: uniqueRecursos,
-      hermanos_hecho: hermanosHecho,
-      estado_general: estadoGeneral,
-      estado: estado,
-    })
   }
 
   const handleDelete = async () => {
